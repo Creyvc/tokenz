@@ -6536,3 +6536,45 @@ html.desk-blocked .desk-notice.is-device {
 html.home-scroll .measure-title::before {
   transform: rotate(var(--measure-turn, 0deg));
 }
+
+/* Every button turns the logo's violet when the pointer is on it, and when it's the one chosen
+   (Compare's method tabs, its Strength tiles), its words white. Last in the file, so it wins over
+   each button's own hover above */
+.wb-primary:hover:not(:disabled),
+.wb-secondary:hover:not(:disabled),
+.wb-send:hover:not(:disabled),
+.wb-history-open:hover,
+.wb-history-close:hover,
+.consent-accept:hover,
+.consent-deny:hover,
+.reel-modal-close:hover,
+.home-actions .wb-secondary:hover,
+.content.home.is-bare .home-actions .wb-primary:hover,
+.content.home.is-bare .home-actions .wb-secondary:hover,
+.wb-segmented label:hover > span,
+.wb-segmented input:checked + span,
+.wb-steps label:hover > span,
+.wb-steps input:checked + span,
+.intro-warning-continue:hover:not(:disabled) {
+  border-color: #5B4FD6;
+  background: #5B4FD6;
+  color: #ffffff;
+}
+
+/* (the number on a Strength tile, a softer white) */
+.wb-steps label:hover > span b,
+.wb-steps input:checked + span b {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* (a run in History, a card rather than a button: its outline turns violet) */
+.wb-history-item:hover {
+  border-color: #5B4FD6;
+}
+
+.wb-segmented label > span,
+.wb-steps label > span,
+.consent-accept,
+.consent-deny {
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
