@@ -6537,9 +6537,11 @@ html.home-scroll .measure-title::before {
   transform: rotate(var(--measure-turn, 0deg));
 }
 
-/* Every button turns the logo's violet when the pointer is on it, and when it's the one chosen
-   (Compare's method tabs, its Strength tiles), its words white. Last in the file, so it wins over
-   each button's own hover above */
+/* Buttons in the logo's violet, a different shade for each state. Last in the file, so it wins over
+   each button's own hover above:
+   - the pointer on it: a light lilac, its words violet
+   - chosen (Compare's method tabs, its Strength tiles): solid violet, its words white
+   - being clicked: a deeper violet, its words white */
 .wb-primary:hover:not(:disabled),
 .wb-secondary:hover:not(:disabled),
 .wb-send:hover:not(:disabled),
@@ -6552,18 +6554,47 @@ html.home-scroll .measure-title::before {
 .content.home.is-bare .home-actions .wb-primary:hover,
 .content.home.is-bare .home-actions .wb-secondary:hover,
 .wb-segmented label:hover > span,
-.wb-segmented input:checked + span,
 .wb-steps label:hover > span,
-.wb-steps input:checked + span,
 .intro-warning-continue:hover:not(:disabled) {
+  border-color: #CFC9FB;
+  background: #ECEAFE;
+  color: #5B4FD6;
+}
+
+.wb-segmented input:checked + span,
+.wb-steps input:checked + span,
+.wb-segmented label:hover > input:checked + span,
+.wb-steps label:hover > input:checked + span {
   border-color: #5B4FD6;
   background: #5B4FD6;
   color: #ffffff;
 }
 
-/* (the number on a Strength tile, a softer white) */
-.wb-steps label:hover > span b,
-.wb-steps input:checked + span b {
+.wb-primary:active:not(:disabled),
+.wb-secondary:active:not(:disabled),
+.wb-send:active:not(:disabled),
+.wb-history-open:active,
+.wb-history-close:active,
+.consent-accept:active,
+.consent-deny:active,
+.reel-modal-close:active,
+.home-actions .wb-primary:active,
+.home-actions .wb-secondary:active,
+.wb-segmented label:active > span,
+.wb-steps label:active > span,
+.intro-warning-continue:active:not(:disabled) {
+  border-color: #3F33B0;
+  background: #3F33B0;
+  color: #ffffff;
+}
+
+/* (the number on a Strength tile: violet on lilac, a softer white on violet) */
+.wb-steps label:hover > span b {
+  color: rgba(91, 79, 214, 0.7);
+}
+
+.wb-steps input:checked + span b,
+.wb-steps label:active > span b {
   color: rgba(255, 255, 255, 0.72);
 }
 
