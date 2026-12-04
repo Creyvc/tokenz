@@ -51,6 +51,8 @@
     pos += clamp(step, -most, most);
     if (Math.abs(target - pos) < 0.5) pos = target;
     window.scrollTo({ top: pos, behavior: "instant" });
+    // (anything held in place against the scroll is told now, not a frame later: video-cursor.js)
+    if (typeof window.TokenzAfterScroll === "function") window.TokenzAfterScroll();
     if (pos === target) { target = null; return; }
     frame = requestAnimationFrame(tick);
   }

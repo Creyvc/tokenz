@@ -14,7 +14,7 @@
 // sentence decrypt freely: one here, one there, at random moments and in no order, each running
 // through its own few symbols at its own pace and settling back, so only a few change at once (the letter itself stays in
 // the page, unseen, so nothing moves and screen readers read it as ever; the buttons are left be). Scrolling down, the
-// squares go out one by one in a random order, and the black goes once the film has filled the
+// band zooms in, as one piece, towards the bright hole until it's past the window's edges, and the black goes once the hole has filled the
 // window. With reduced motion it all stays still.
 (function () {
   var main = document.querySelector(".content.home.is-bare");
@@ -246,25 +246,30 @@
     var secs = still ? 0 : now / 1000;
     var t = still ? 0 : Math.floor(now / 250) * 0.25;           // four steps a second
     var y = window.scrollY;
-    var out = Math.min(1, y / (0.45 * H));                       // the squares going, as the film grows
-    var dark = 1 - Math.min(1, Math.max(0, (y - 0.7 * H) / (0.15 * H)));  // the black, once it's full
-    if (litKey !== t + "|" + W) { litKey = t + "|" + W; workOut(t); }
+    // How far the dive into the bright hole has got (video-cursor.js; 0 to 1): the whole band, as one
+    // piece, zooms in towards it, as if flying in: gently at first, then faster, until it has
+    // passed the window's edges as the hole fills it; and the token indexes fade out bit by bit
+    var dive = typeof window.TokenzDive === "number" ? window.TokenzDive : Math.min(1, y / (0.8 * H));
+    var zoom = 1 + 5 * dive * dive * (3 - 2 * dive) * dive;
+    var inkLeft = Math.max(0, 1 - dive / 0.55);
+    var dark = 1 - Math.min(1, Math.max(0, (dive - 0.85) / 0.15));  // the black, once the hole is all but full
+    // (the band's edges hold still while diving, so it zooms as one steady shape)
+    if (dive <= 0 && litKey !== t + "|" + W) { litKey = t + "|" + W; workOut(t); }
     drawText(still ? 0 : Math.floor(now / 100), secs);
 
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     g.globalAlpha = dark;
     g.fillStyle = BG; g.fillRect(0, 0, W, H);
-    // the band's squares (scrolling down, they go out one by one), as a shape to paint inside
+    // (the band drawn bigger about the window's middle, where the hole opens)
+    g.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * W / 2 * (1 - zoom), dpr * H / 2 * (1 - zoom));
+    // the band's squares, as a shape to paint inside (zoomed with the dive, above)
     g.save();
     g.beginPath();
     for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) {
-      var idx = j * cols + i;
-      if (lit[idx] && gone[idx] >= out * 1.1) g.rect(i * size, j * size, size, size);
+      if (lit[j * cols + i]) g.rect(i * size, j * size, size, size);
     }
-    for (var b = 0; b < bits.length; b++) {
-      if (gone[bits[b][0]] >= out * 1.1) g.rect(bits[b][1], bits[b][2], bits[b][3], bits[b][3]);
-    }
+    for (var b = 0; b < bits.length; b++) g.rect(bits[b][1], bits[b][2], bits[b][3], bits[b][3]);
     g.clip();
     // the glow, its slope swaying slowly, and a soft light wandering over it
     var sway = Math.sin(secs * 0.11) * 0.35, lift = Math.sin(secs * 0.07) * 0.08;
@@ -276,8 +281,10 @@
     light.addColorStop(0, "rgba(255,255,255,0.16)"); light.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = light; g.fillRect(0, 0, W, H);
     g.fillStyle = grainFill; g.fillRect(0, 0, W, H);
-    // the token indexes, each column slid up or down by its own pace, wrapping round
-    for (var c = 0; c < across; c++) {
+    // the token indexes, each column slid up or down by its own pace, wrapping round (fading out
+    // as the dive begins)
+    g.globalAlpha = dark * inkLeft;
+    for (var c = 0; inkLeft > 0 && c < across; c++) {
       var shift = ((-secs * speeds[c]) % stripH + stripH) % stripH;
       var sx = c * CH_W * dpr, sw = CH_W * dpr;
       // the column from "shift" on, then its top again after it
@@ -285,11 +292,10 @@
       g.drawImage(text, sx, 0, sw, shift * dpr, c * CH_W, stripH - shift, CH_W, shift);
     }
     g.restore();
+    g.globalAlpha = dark;
     // the holes in the band's edge
     g.fillStyle = BG;
-    for (var h = 0; h < holes.length; h++) {
-      if (gone[holes[h][0]] >= out * 1.1) g.fillRect(holes[h][1], holes[h][2], holes[h][3], holes[h][3]);
-    }
+    for (var h = 0; h < holes.length; h++) g.fillRect(holes[h][1], holes[h][2], holes[h][3], holes[h][3]);
     g.globalAlpha = 1;
 
     if (still) { stillWait(); return; }

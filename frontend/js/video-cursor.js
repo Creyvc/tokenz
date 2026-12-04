@@ -101,8 +101,8 @@
     var g = hctx;
     g.clearRect(0, 0, W, H);
     holeDrawn = k > 0;
-    // (as Three Methods' white page comes up, the white hole gives way to it)
-    hole.style.opacity = (1 - covered).toFixed(3);
+    // (it stays whole until Three Methods has come out of it and settled, then goes)
+    hole.style.opacity = covered >= 1 && emK >= 1 ? "0" : "1";
     if (k <= 0) return;
     // the dark deepens round it as it opens
     g.fillStyle = "rgba(6, 6, 10, " + (0.55 * k).toFixed(3) + ")";
@@ -131,10 +131,16 @@
     }
     g.closePath();
     // bright: white in the middle, a pale lilac towards its edge, and a soft violet glow round it
+    // (its lilac rim turns white as it fills the window, so Three Methods' white page coming out of
+    // it shows no edge)
+    var white = Math.min(1, Math.max(0, (k - 0.7) / 0.3));
+    function towardsWhite(r, gr, bl) {
+      return "rgb(" + Math.round(r + (255 - r) * white) + "," + Math.round(gr + (255 - gr) * white) + "," + Math.round(bl + (255 - bl) * white) + ")";
+    }
     var light = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.15);
     light.addColorStop(0, "#ffffff");
-    light.addColorStop(0.62, "#FBFAFF");
-    light.addColorStop(1, "#DCD6FF");
+    light.addColorStop(0.62, towardsWhite(251, 250, 255));
+    light.addColorStop(1, towardsWhite(220, 214, 255));
     g.save();
     g.shadowColor = "rgba(160, 148, 255, 0.95)";
     g.shadowBlur = 30 + 50 * (1 - k);
@@ -150,7 +156,7 @@
   // The hole follows the scroll, but never faster than DIVE_SPEED of the whole dive a second, so
   // the dive takes its time however fast the page is scrolled (a fling, a jump with the keys);
   // it stops a moment after the page does
-  var DIVE_SPEED = 0.55, holeK = 0, holeTarget = 0, holeCovered = 0, holeFrame = 0, holeLast = 0;
+  var DIVE_SPEED = 0.75, holeK = 0, holeTarget = 0, holeCovered = 0, holeFrame = 0, holeLast = 0;
   function holeTo(k, covered) {
     holeTarget = k;
     holeCovered = covered;
@@ -163,6 +169,8 @@
     var most = DIVE_SPEED * dt, step = (holeTarget - holeK) * Math.min(1, dt / 0.12);
     holeK += Math.max(-most, Math.min(most, step));
     if (Math.abs(holeTarget - holeK) < 0.002) holeK = holeTarget;
+    // (shared, so the first screen's pixels can dive in with it: home-pixels.js)
+    window.TokenzDive = holeK;
     if (holeK > 0) drawHole(holeK, holeCovered);
     else clearHole();
     if (holeK !== holeTarget) holeFrame = requestAnimationFrame(holeTick);
@@ -180,6 +188,68 @@
     mosaicFrame = requestAnimationFrame(drawMosaic);
   }
   var next = document.querySelector(".home-next");
+  // Where an element sits on the page by its layout, not as drawn: Three Methods' page is scaled
+  // as it comes out of the hole (video-cursor.js), and its drawn position would mislead
+  function layoutTop(el) {
+    var top = 0;
+    for (; el; el = el.offsetParent) top += el.offsetTop;
+    return top;
+  }
+
+  // Three Methods comes out of the hole: while its page comes up (its top between the window's
+  // bottom and top), it's held at the top of the window and drawn a little smaller in the middle,
+  // where the hole is, faint and slightly out of focus; as the page scrolls on it settles into
+  // place (easing out, like a camera landing on it), sharpening and filling in, at full size just
+  // as its top reaches the top. Its progress glides after the scroll (EMERGE_EASE) so wheel steps
+  // blend; from there the page scrolls on as before
+  var EMERGE_EASE = 140, emK = 0, emTarget = 0, emFrame = 0, emLast = 0, emH = 0;
+  // (called on every scroll, and by scroll-pace.js the moment it moves the page, so the page is
+  // held in place in the same frame the scroll happens: a frame late, it would shiver with the scroll)
+  function emerge(H) {
+    if (!next || !onHome) return;
+    emH = H || window.innerHeight;
+    var top = layoutTop(next) - window.scrollY;
+    emTarget = top <= 0 ? 1 : top >= emH ? 0 : 1 - top / emH;
+    placeEmerge();
+    if (!emFrame && emK !== emTarget) { emLast = 0; emFrame = requestAnimationFrame(emergeTick); }
+  }
+  function emergeTick(now) {
+    emFrame = 0;
+    var dt = Math.min(now - (emLast || now), 50);
+    emLast = now;
+    // (the glide tightens near the end, so it lands exactly as the page reaches the top and hands
+    // over to the scroll without a nudge)
+    var tau = EMERGE_EASE * Math.min(1, 4 * (1 - emTarget));
+    emK = tau < 1 ? emTarget : emK + (emTarget - emK) * Math.min(1, dt / tau);
+    if (Math.abs(emTarget - emK) < 0.001) emK = emTarget;
+    placeEmerge();
+    if (emK !== emTarget) emFrame = requestAnimationFrame(emergeTick);
+  }
+  // Draws it where it is now: the scroll as it stands, and how far it has come out
+  function placeEmerge() {
+    var H = emH, top = layoutTop(next) - window.scrollY;
+    // (scrolling back up quickly, it keeps going back into the hole, fading, until it's gone,
+    // rather than snapping out of view)
+    if (emK <= 0 || emK >= 1) {
+      if (next.style.transform) {
+        ["transform", "transformOrigin", "opacity", "filter", "willChange"].forEach(function (p) { next.style[p] = ""; });
+      }
+    } else {
+      var out = 1 - Math.pow(1 - emK, 3);                 // easing out: quick, then settling
+      var scale = 0.6 + 0.4 * out;
+      var held = Math.max(0, top);                         // (held at the window's top while it comes up)
+      var cx = window.innerWidth / 2 - next.offsetLeft, cy = H / 2;
+      next.style.willChange = "transform, opacity, filter";
+      next.style.transformOrigin = "0 0";
+      next.style.transform = "translateY(" + (-held).toFixed(1) + "px) translate(" + cx.toFixed(1) + "px, " + cy.toFixed(1) + "px) scale(" +
+        scale.toFixed(4) + ") translate(" + (-cx).toFixed(1) + "px, " + (-cy).toFixed(1) + "px)";
+      var fade = Math.min(1, emK / 0.7);
+      next.style.opacity = (fade * fade * (3 - 2 * fade)).toFixed(3);
+      var blur = 6 * Math.pow(1 - emK, 2);
+      next.style.filter = blur > 0.3 ? "blur(" + blur.toFixed(2) + "px)" : "";
+    }
+    if (emK >= 1 && top <= 0) hole.style.opacity = "0";
+  }
   // Home has the cursor and the film; the other pages only the tile beside the sidebar's badge
   var onHome = !!document.querySelector(".content.home");
   if (onHome) root.classList.add("home-film");
@@ -234,12 +304,13 @@
     // (another page: no film, and the sidebar is always in)
     if (!onHome) return { grow: 0, covered: 1, scrollY: scrollY, H: H };
     var grow = ease(clamp((scrollY - 0.12 * H) / (0.7 * H)));
-    var covered = next ? clamp(1 - next.getBoundingClientRect().top / H) : 0;
+    var covered = next ? clamp(1 - (layoutTop(next) - scrollY) / H) : 0;
     return { grow: grow, covered: covered, scrollY: scrollY, H: H };
   }
 
   function update() {
     var f = filmState();
+    emerge(f.H);
     maskOut(f.scrollY, f.H);
     // Going back up, the tile stays with the badge and slides out with it, the film only taking over
     // once the badge has gone (or the page has scrolled well back)
@@ -264,8 +335,10 @@
       holeTo(f.grow, f.covered);
       return;
     }
-    // (back at the top the hole closes, at its own pace; under Three Methods it's out of sight)
-    holeTo(0, f.covered >= 1 ? 1 : f.covered);
+    // (back at the top the hole closes, at its own pace; once Three Methods has come out of it and
+    // settled, it stays full and out of sight behind)
+    if (f.covered >= 1) hole.style.opacity = emK >= 1 ? "0" : "1";
+    else holeTo(0, f.covered);
     // past the first screen, with the sidebar in: the tile beside the badge
     var badge = document.querySelector("header.nav:not(.nav-copy) .tz-lockup");
     var r = badge ? badge.getBoundingClientRect() : null;
@@ -293,7 +366,7 @@
       box.style.transform = "translate(" + shownX.toFixed(1) + "px, " + shownY.toFixed(1) + "px)";
     }
     // (the first screen: before the film begins, above the top edge of the Three Methods page)
-    var firstScreen = f.grow <= 0 && (!next || y < next.getBoundingClientRect().top);
+    var firstScreen = f.grow <= 0 && (!next || y < layoutTop(next) - window.scrollY);
     // (no video cursor any more: the normal cursor, and the scroll sign at the bottom)
     var show = false;
     box.classList.toggle("is-shown", show);
@@ -376,6 +449,9 @@
   document.documentElement.addEventListener("mouseleave", function () { inside = false; reelLabel.classList.remove("is-shown"); update(); });
   window.addEventListener("blur", function () { inside = false; update(); });
   window.addEventListener("scroll", update, { passive: true });
+  // (scroll-pace.js moves the page inside its own animation frame: told at once, Three Methods is
+  // held in place in that same frame)
+  window.TokenzAfterScroll = function () { emerge(window.innerHeight); };
   window.addEventListener("resize", update);
   // the tile: a click shows the video clearly, another click pixelates it again
   // ---- the showreel window, opened from the tile ----

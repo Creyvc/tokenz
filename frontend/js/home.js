@@ -20,6 +20,13 @@
 //   logo and links rise from behind a mask like the headline, and its badge pushes in from the
 //   left edge. Scrolling back up plays that backwards before it hides.
 (function () {
+  // Where an element sits on the page by its layout, not as drawn: Three Methods' page is scaled
+  // as it comes out of the hole (video-cursor.js), and its drawn position would mislead
+  function layoutTop(el) {
+    var top = 0;
+    for (; el; el = el.offsetParent) top += el.offsetTop;
+    return top;
+  }
   var root = document.documentElement;
   var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var STEP = 75;          // ms between lines
@@ -41,7 +48,7 @@
     var hidden = root.classList.contains("home-nav-hidden");
     function check() {
       queued = 0;
-      var hide = next.getBoundingClientRect().top > 0.1 * window.innerHeight;
+      var hide = layoutTop(next) - window.scrollY > 0.1 * window.innerHeight;
       if (hide === hidden) return;
       hidden = hide;
       clearTimeout(settle);
@@ -499,17 +506,17 @@
     var DRAG_FAQ = 0.5;
     // And through the dive into the bright hole at the top of Home (video-cursor.js), from the top
     // until just before Three Methods' title: well under half pace
-    var DRAG_DIVE = 0.4;
+    var DRAG_DIVE = 0.55;
     // How far a wheel turn goes here, for scroll-pace.js (which paces the wheel on every page):
     // 0 while the page holds, DRAG_TITLE through Three Methods' opening, DRAG_FAQ from the end of
     // What We Measure to the FAQ's lock, DRAG or DRAG_BARS after it, 1 elsewhere
     function wheelPace() {
       if (holding()) return 0;
       if (!root.classList.contains("home-scroll")) return 1;
-      if (next && root.classList.contains("home-film") && window.scrollY < next.offsetTop - 0.6 * window.innerHeight) return DRAG_DIVE;
+      if (next && root.classList.contains("home-film") && window.scrollY < next.offsetTop - window.innerHeight) return DRAG_DIVE;
       if (next && slide.start) {
         var into = window.scrollY - next.offsetTop;
-        if (into > -0.6 * window.innerHeight && into < slide.start) return DRAG_TITLE;
+        if (into > -window.innerHeight && into < slide.start) return DRAG_TITLE;
       }
       if (!endCover) return 1;
       if (end && measureItems.length) {
@@ -920,7 +927,7 @@
       root.classList.toggle("home-text-out", textOut);
       // The white page's top edge in the window, where the sidebar turns dark again
       if (next) {
-        var nextTop = next.getBoundingClientRect().top;
+        var nextTop = layoutTop(next) - window.scrollY;
         var cover = Math.min(window.innerHeight, Math.max(0, nextTop));
         root.style.setProperty("--cover", cover.toFixed(1) + "px");
         root.style.setProperty("--sheet", (1 - cover / window.innerHeight).toFixed(4));
@@ -939,12 +946,12 @@
         textYAt = nowText;
         if (textY !== y) soon();
         var intoNext = textY - next.offsetTop;  // 0 once the white page has reached the top
-        // "Three Methods" rises out of its mask, letter by letter, while the white page comes up
-        // the last 60% of the window
-        riseTitle(clamp((intoNext + 0.6 * H0) / (0.45 * H0)));
+        // "Three Methods" rises out of its mask, letter by letter, as soon as its white page comes
+        // into the window (straight out of the dive into the bright hole)
+        riseTitle(clamp((intoNext + 1.05 * H0) / (0.45 * H0)));
         // Then the paragraph under it lights up, letter by letter, from when the white page is a
-        // fifth of a window from the top until the row has slid a third of a window
-        light(clamp((intoNext + 0.2 * H0) / (0.55 * H0)));
+        // little past the middle of the window until it has reached the top
+        light(clamp((intoNext + 0.55 * H0) / (0.55 * H0)));
         // Once it's at the top, the row of methods slides left as the page scrolls on, bringing
         // each panel to the middle in turn (place, above)
         if (row && track && boxes.length) {
@@ -1243,7 +1250,7 @@
     if (!button || !next) return;
     button.addEventListener("click", function (event) {
       event.preventDefault();
-      var top = next.getBoundingClientRect().top + window.scrollY;
+      var top = layoutTop(next);
       window.scrollTo({ top: top, behavior: still ? "auto" : "smooth" });
     });
   }
