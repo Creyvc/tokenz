@@ -497,12 +497,16 @@
     // page coming up with the questions, until the FAQ locks) at half pace too, so the questions
     // come in slowly
     var DRAG_FAQ = 0.5;
+    // And through the dive into the bright hole at the top of Home (video-cursor.js), from the top
+    // until just before Three Methods' title: well under half pace
+    var DRAG_DIVE = 0.4;
     // How far a wheel turn goes here, for scroll-pace.js (which paces the wheel on every page):
     // 0 while the page holds, DRAG_TITLE through Three Methods' opening, DRAG_FAQ from the end of
     // What We Measure to the FAQ's lock, DRAG or DRAG_BARS after it, 1 elsewhere
     function wheelPace() {
       if (holding()) return 0;
       if (!root.classList.contains("home-scroll")) return 1;
+      if (next && root.classList.contains("home-film") && window.scrollY < next.offsetTop - 0.6 * window.innerHeight) return DRAG_DIVE;
       if (next && slide.start) {
         var into = window.scrollY - next.offsetTop;
         if (into > -0.6 * window.innerHeight && into < slide.start) return DRAG_TITLE;

@@ -1,22 +1,14 @@
-// Home's video cursor and film. Only with a mouse or trackpad, and not with reduced motion: touch
-// screens and people who prefer less motion keep the normal cursor and the page as it was.
+// Home's first screen and its dive, and the video tile. Only with a mouse or trackpad, and not with
+// reduced motion: touch screens and people who prefer less motion keep the page as it was.
 //
-// - The cursor: on the first screen (the headline, Explore and Compare), the pointer is a small
-//   rounded box playing the promo (assets/video/promo-1440.mp4, a silent 2560×1440, 60fps copy of
-//   film/promo/tokenz-promo.mp4), easing after it. Over anything you can click, or close to Explore,
-//   Compare or the cookie banner, the box shrinks away and the normal cursor comes back. Not on the
-//   warning page or during the intro, and not once the Three Methods page has come up. Dashed
-//   lines cross the whole window through the box's middle (after
-//   roshan-sahu.com).
-// - The film: scrolling down from the top, the sentence, the headline's two lines and the buttons
-//   mask out one after another (each slides down behind its own edge), and the box grows from where
-//   the cursor was until it fills the window, playing the promo from the start, silently. The
-//   first screen holds while it plays (Home is taller for it, html.home-film in styles.css); scrolling
-//   on, the Three Methods page slides up over it. Scrolling back up plays it all backwards. Once it
-//   is half the window's width, a small thick plus marks each of its corners, like a viewfinder,
-//   moving with it as it grows. The film and the next page
-//   dissolve into each other (after lukebaffait.fr): the page comes up with a soft edge, the film
-//   fades out from the bottom up.
+// - Home's first screen keeps the normal cursor, with a scroll sign at the bottom middle ("SCROLL"
+//   over a thin line a violet stroke runs down, as on How it works) that fades once the page moves.
+// - The dive: scrolling down from the top, the sentence, the headline's two lines and the buttons
+//   mask out one after another (each slides down behind its own edge), and a bright hole opens in
+//   the middle, its edge uneven like a pond's, growing faster and faster until it fills the window
+//   with white; the first screen holds while it opens (Home is taller for it, html.home-film in
+//   styles.css), and Three Methods' white page then comes up through it. Its shape follows the
+//   scroll only; scrolling back up plays it all backwards.
 // - The tile (on every page with the sidebar: Home from Three Methods on, the other pages always),
 //   once the sidebar is in, the video sits as a small tile just right
 //   of the sidebar's black Tokenz badge (bottom left, a little gap between), about a third of the badge's height,
@@ -82,6 +74,99 @@
   dim.className = "film-dim";
   dim.setAttribute("aria-hidden", "true");
   document.body.append(lineH, lineV, dim, box, marks, reelLabel);
+
+  // ---- Home's dive: a bright hole that opens as the page scrolls (in the film's place) ----
+  // A glowing hole in the middle of the first screen, its edge uneven like a pond's (a few slow
+  // waves round it), growing faster and faster as the page scrolls on, the rest darkening a
+  // little, until it fills the window with white; Three Methods' white page then comes up through
+  // it. Its shape follows the scroll only, never the clock, and it plays backwards going back up.
+  var hole = document.createElement("canvas");
+  hole.className = "home-hole";
+  hole.setAttribute("aria-hidden", "true");
+  var hctx = hole.getContext("2d"), holeW = 0, holeH = 0, holeDpr = 0, holeDrawn = false;
+  // and a scroll sign at the bottom of the first screen, as on How it works (gone once it scrolls)
+  var hint = document.createElement("div");
+  hint.className = "home-scroll-hint";
+  hint.setAttribute("aria-hidden", "true");
+  hint.innerHTML = '<span class="home-scroll-hint-label">Scroll</span><span class="home-scroll-hint-line"></span>';
+  document.body.append(hole, hint);
+
+  function drawHole(k, covered) {
+    var W = window.innerWidth, H = window.innerHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+    if (W !== holeW || H !== holeH || d !== holeDpr) {
+      holeW = W; holeH = H; holeDpr = d;
+      hole.width = Math.round(W * d); hole.height = Math.round(H * d);
+      hctx.setTransform(d, 0, 0, d, 0, 0);
+    }
+    var g = hctx;
+    g.clearRect(0, 0, W, H);
+    holeDrawn = k > 0;
+    // (as Three Methods' white page comes up, the white hole gives way to it)
+    hole.style.opacity = (1 - covered).toFixed(3);
+    if (k <= 0) return;
+    // the dark deepens round it as it opens
+    g.fillStyle = "rgba(6, 6, 10, " + (0.55 * k).toFixed(3) + ")";
+    g.fillRect(0, 0, W, H);
+    // its size: small at first, then faster and faster, like falling in; at the end past every
+    // corner of the window
+    var cx = W / 2, cy = H / 2, reach = Math.hypot(W, H) / 2 * 1.4;
+    var R = 4 + reach * Math.pow(k, 1.8);
+    // its edge: four slow waves of different sizes round it, turning as it opens, so it's never
+    // a circle; they flatten out as it fills the window
+    var wobble = 1 - 0.65 * k, points = [], N = 120;
+    for (var i = 0; i < N; i++) {
+      var t = i / N * Math.PI * 2;
+      var w = 0.11 * Math.sin(2 * t + 1.3 + 4 * k) + 0.075 * Math.sin(3 * t - 0.7 - 6 * k) +
+              0.045 * Math.sin(5 * t + 2.1 + 9 * k) + 0.028 * Math.sin(7 * t - 1.4 + 13 * k);
+      var r = R * (1 + w * wobble);
+      points.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r * 0.92]);
+    }
+    g.beginPath();
+    // (a smooth line through the points: a curve to each midpoint)
+    var last = points[N - 1], first = points[0];
+    g.moveTo((last[0] + first[0]) / 2, (last[1] + first[1]) / 2);
+    for (var j = 0; j < N; j++) {
+      var p0 = points[j], p1 = points[(j + 1) % N];
+      g.quadraticCurveTo(p0[0], p0[1], (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2);
+    }
+    g.closePath();
+    // bright: white in the middle, a pale lilac towards its edge, and a soft violet glow round it
+    var light = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.15);
+    light.addColorStop(0, "#ffffff");
+    light.addColorStop(0.62, "#FBFAFF");
+    light.addColorStop(1, "#DCD6FF");
+    g.save();
+    g.shadowColor = "rgba(160, 148, 255, 0.95)";
+    g.shadowBlur = 30 + 50 * (1 - k);
+    g.fillStyle = light;
+    g.fill();
+    g.restore();
+  }
+  function clearHole() {
+    if (!holeDrawn) return;
+    hctx.clearRect(0, 0, holeW, holeH);
+    holeDrawn = false;
+  }
+  // The hole follows the scroll, but never faster than DIVE_SPEED of the whole dive a second, so
+  // the dive takes its time however fast the page is scrolled (a fling, a jump with the keys);
+  // it stops a moment after the page does
+  var DIVE_SPEED = 0.55, holeK = 0, holeTarget = 0, holeCovered = 0, holeFrame = 0, holeLast = 0;
+  function holeTo(k, covered) {
+    holeTarget = k;
+    holeCovered = covered;
+    if (!holeFrame) { holeLast = 0; holeFrame = requestAnimationFrame(holeTick); }
+  }
+  function holeTick(now) {
+    holeFrame = 0;
+    var dt = Math.min(now - (holeLast || now), 50) / 1000;
+    holeLast = now;
+    var most = DIVE_SPEED * dt, step = (holeTarget - holeK) * Math.min(1, dt / 0.12);
+    holeK += Math.max(-most, Math.min(most, step));
+    if (Math.abs(holeTarget - holeK) < 0.002) holeK = holeTarget;
+    if (holeK > 0) drawHole(holeK, holeCovered);
+    else clearHole();
+    if (holeK !== holeTarget) holeFrame = requestAnimationFrame(holeTick);
+  }
   function placeLines() {
     lineH.style.transform = "translateY(" + shownY.toFixed(1) + "px)";
     lineV.style.transform = "translateX(" + shownX.toFixed(1) + "px)";
@@ -162,66 +247,25 @@
     var badgeRect = badgeNow ? badgeNow.getBoundingClientRect() : null;
     var leavingWithBadge = box.classList.contains("is-dock") && tileIn !== null && badgeRect && badgeRect.right > 1 && f.covered > 0.3;
     var film = !leavingWithBadge && f.grow > 0 && f.covered < 1 && !root.classList.contains("intro-play");
-    box.classList.toggle("is-film", film);
-    // (the film taking over from the tile: the tile's mosaic and its place go)
-    if (film && box.classList.contains("is-dock")) {
-      box.classList.remove("is-dock", "is-revealed");
-      revealed = false; tileIn = null; badgeLast = null;
-      ["left", "top", "width", "height", "borderRadius", "transform", "clipPath", "transition", "opacity"].forEach(function (p) { mosaic.style[p] = ""; video.style[p] = ""; });
-    }
-    if (film) { lineH.classList.toggle("is-shown", false); lineV.classList.toggle("is-shown", false); }
-    if (!film) { marks.style.opacity = "0"; dim.style.opacity = "0"; video.style.filter = ""; }
+    // the scroll sign: only at the top of Home, fading as soon as the page moves
+    hint.style.opacity = onHome && !root.classList.contains("intro-play") ? (1 - clamp(f.scrollY / (0.08 * f.H))).toFixed(3) : "0";
+    lineH.classList.toggle("is-shown", false); lineV.classList.toggle("is-shown", false);
+    marks.style.opacity = "0"; dim.style.opacity = "0";
     if (film) {
-      if (!filmFrom) {
-        filmFrom = box.classList.contains("is-shown") ? { x: shownX, y: shownY } : { x: window.innerWidth / 2, y: f.H / 2 };
-        video.currentTime = 0;
-      }
-      var W = window.innerWidth, k = f.grow;
-      box.style.transform = "none";
-      video.style.left = lerp(filmFrom.x - BOX_W / 2, 0, k).toFixed(1) + "px";
-      video.style.top = lerp(filmFrom.y - BOX_H / 2, 0, k).toFixed(1) + "px";
-      video.style.width = lerp(BOX_W, W, k).toFixed(1) + "px";
-      video.style.height = lerp(BOX_H, f.H, k).toFixed(1) + "px";
-      video.style.borderRadius = lerp(RADIUS, 0, k).toFixed(1) + "px";
-      // The corner marks sit inside the video's own corners and grow with it: they appear once it's
-      // half the window's width, and go first as it dissolves into the next page
-      var vw = lerp(BOX_W, W, k), vh = lerp(BOX_H, f.H, k);
-      marks.style.left = lerp(filmFrom.x - BOX_W / 2, 0, k).toFixed(1) + "px";
-      marks.style.top = lerp(filmFrom.y - BOX_H / 2, 0, k).toFixed(1) + "px";
-      marks.style.width = vw.toFixed(1) + "px";
-      marks.style.height = vh.toFixed(1) + "px";
-      marks.style.opacity = (clamp((vw / W - 0.45) / 0.1) * (1 - clamp(f.covered * 2.5))).toFixed(3);
-      // Dissolving into the next page (after lukebaffait.fr): as it comes up, the film fades out
-      // from the bottom upwards and darkens as a whole, over a dark ground that comes in as soon as
-      // it starts (so it fades through dark, not white)
-      var c = f.covered;
-      if (c > 0) {
-        // (an eased edge, many stops along a smooth curve rather than a straight ramp, so no line
-        // shows where the fade starts or ends)
-        var edge = 100 - c * 150, stops = [];
-        for (var q = 0; q <= 10; q++) {
-          var u = q / 10, a = 1 - u * u * (3 - 2 * u);
-          stops.push("rgba(0,0,0," + a.toFixed(3) + ") " + (edge + u * 60).toFixed(1) + "%");
-        }
-        video.style.webkitMaskImage = video.style.maskImage = "linear-gradient(to bottom, " + stops.join(", ") + ")";
-        video.style.opacity = (1 - c * c).toFixed(3);
-        // (both easing in and out of their change, not starting and stopping sharply)
-        var d = clamp(c / 0.45), ease2 = d * d * (3 - 2 * d);
-        video.style.filter = "brightness(" + (1 - 0.45 * ease2).toFixed(3) + ")";
-        dim.style.opacity = (0.6 * ease2).toFixed(3);
-      } else {
-        video.style.webkitMaskImage = video.style.maskImage = "";
-        video.style.opacity = "";
-        video.style.filter = "";
-        dim.style.opacity = "0";
-      }
-      box.classList.add("is-shown");
-      // (toggle, not remove: remove rewrites the class even when it has nothing to take away, and
-      // the watcher below would call this again, for ever)
+      // (the video stays out of it: the hole is drawn instead, and the normal cursor stays)
+      box.classList.remove("is-film", "is-shown");
       root.classList.toggle("video-cursor-on", false);
-      if (video.paused) video.play().catch(function () {});
+      if (box.classList.contains("is-dock")) {
+        box.classList.remove("is-dock", "is-revealed");
+        revealed = false; tileIn = null; badgeLast = null;
+        ["left", "top", "width", "height", "borderRadius", "transform", "clipPath", "transition", "opacity"].forEach(function (p) { mosaic.style[p] = ""; video.style[p] = ""; });
+      }
+      if (!video.paused) video.pause();
+      holeTo(f.grow, f.covered);
       return;
     }
+    // (back at the top the hole closes, at its own pace; under Three Methods it's out of sight)
+    holeTo(0, f.covered >= 1 ? 1 : f.covered);
     // past the first screen, with the sidebar in: the tile beside the badge
     var badge = document.querySelector("header.nav:not(.nav-copy) .tz-lockup");
     var r = badge ? badge.getBoundingClientRect() : null;
@@ -250,7 +294,8 @@
     }
     // (the first screen: before the film begins, above the top edge of the Three Methods page)
     var firstScreen = f.grow <= 0 && (!next || y < next.getBoundingClientRect().top);
-    var show = onHome && inside && firstScreen && !overClickable && !nearAny() && !root.classList.contains("intro-play");
+    // (no video cursor any more: the normal cursor, and the scroll sign at the bottom)
+    var show = false;
     box.classList.toggle("is-shown", show);
     lineH.classList.toggle("is-shown", show); lineV.classList.toggle("is-shown", show);
     if (show) placeLines();
