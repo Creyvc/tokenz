@@ -241,11 +241,17 @@
     }
   }
 
+  // The band's edges keep their own clock, which stops while diving (they hold still then), so on
+  // the way back they carry on from where they were instead of jumping several squares at once
+  var bandMs = 0, lastNow = null;
   function draw(now) {
     if (!W) resize();
     var secs = still ? 0 : now / 1000;
-    var t = still ? 0 : Math.floor(now / 250) * 0.25;           // four steps a second
     var y = window.scrollY;
+    var diving = typeof window.TokenzDive === "number" && window.TokenzDive > 0;
+    if (lastNow !== null && !diving) bandMs += Math.min(now - lastNow, 100);
+    lastNow = now;
+    var t = still ? 0 : Math.floor(bandMs / 250) * 0.25;        // four steps a second
     // How far the dive into the bright hole has got (video-cursor.js; 0 to 1): the whole band, as one
     // piece, zooms in towards it, as if flying in: gently at first, then faster, until it has
     // passed the window's edges as the hole fills it; and the token indexes fade out bit by bit
@@ -254,7 +260,7 @@
     var inkLeft = Math.max(0, 1 - dive / 0.55);
     var dark = 1 - Math.min(1, Math.max(0, (dive - 0.85) / 0.15));  // the black, once the hole is all but full
     // (the band's edges hold still while diving, so it zooms as one steady shape)
-    if (dive <= 0 && litKey !== t + "|" + W) { litKey = t + "|" + W; workOut(t); }
+    if (litKey !== t + "|" + W) { litKey = t + "|" + W; workOut(t); }
     drawText(still ? 0 : Math.floor(now / 100), secs);
 
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
