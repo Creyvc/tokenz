@@ -405,11 +405,11 @@
   // A hard flick can't rush the camera past a stage: it goes at most MAX_PACE steps a second, and
   // the wheel can be at most LEAD steps ahead of it, so it never runs on long after the hand stops.
   // WHEEL is how far (px of wheel) makes one step, EASE how gently the camera catches up: together
-  // a slow, unhurried camera that takes its time over each stage
+  // a camera that answers the wheel readily and glides softly into place, still unhurried
   // Nothing moves by itself: the camera only goes where the wheel has taken it, catching up within
   // a moment (LEAD is how far it may still have to go once the hand stops), and the dot and the
   // orbit's dashes move with the wheel too, not with the clock
-  var MAX_PACE = 0.8, LEAD = 0.2, WHEEL = 1600, EASE = 150;
+  var MAX_PACE = 1.05, LEAD = 0.3, WHEEL = 1150, EASE = 210;
   function nudge(by) {
     wanted = Math.min(at + LEAD, Math.max(at - LEAD, wanted + by));
     moved = true;
@@ -417,7 +417,7 @@
   if (!fixed) {
     // A mouse wheel's click moves the camera the same CLICK of a step on every mouse and system
     // (as scroll-pace.js does for the pages); a trackpad's small steps pass as they are
-    var CLICK = 0.07, lastSmall = 0;
+    var CLICK = 0.1, lastSmall = 0;
     window.addEventListener("wheel", function (event) {
       event.preventDefault();
       var d = Math.abs(event.deltaY);
