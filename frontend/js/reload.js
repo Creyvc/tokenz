@@ -8,6 +8,12 @@
 (function () {
   var online = location.protocol === "https:" || (location.protocol === "http:" &&
     !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname));
+  // Online, wake the Tokenz engine as soon as any page opens (it's on Render's free plan, which
+  // sleeps after a quiet spell and takes about a minute to wake), so Compare finds it awake. The
+  // address is the one in api.js
+  if (online) {
+    try { fetch("https://tokenz-engine.onrender.com/healthz", { mode: "no-cors", cache: "no-store" }).catch(function () {}); } catch (e) {}
+  }
   if (online && window.history && history.replaceState) {
     var tidy = location.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
     if (tidy !== location.pathname) history.replaceState(history.state, "", tidy + location.search + location.hash);

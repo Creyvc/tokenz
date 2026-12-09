@@ -168,7 +168,16 @@
   }
 
   var retried = false;
+  // Online the engine is on Render's free plan, which sleeps after a quiet spell and takes about a
+  // minute to wake, sometimes answering with an error meanwhile: any failed check then just means
+  // "still waking", and it keeps checking quietly for up to WAKE_MS before saying it isn't answering
+  var WAKE_MS = 180000, checkStarted = 0;
+  function engineLost() {
+    if (api.hosted) { checkStarted = 0; retried = false; engineReady = null; render(); checkEngine(); }
+    else setEngine(false);
+  }
   function checkEngine() {
+    if (!checkStarted) checkStarted = Date.now();
     // Online, the engine may be asleep: after a few seconds without an answer, say it's waking
     var waking = api.hosted ? setTimeout(function () {
       if (engineReady) return;
@@ -181,6 +190,12 @@
       el.aiStatus.dataset.key = "";
       setEngine(true);
     }, function () {
+      if (api.hosted && Date.now() - checkStarted < WAKE_MS) {
+        el.notice.hidden = false;
+        el.noticeMessage.textContent = "Starting the Tokenz engine. The first visit after a quiet spell can take up to a minute.";
+        el.retry.hidden = true;
+        return setTimeout(checkEngine, 4000);
+      }
       // One quiet second try before saying the engine isn't running, so a request that failed
       // only for a moment (the engine starting up, the page still arriving) doesn't flash the
       // notice up and away again
@@ -188,6 +203,7 @@
         retried = true;
         return setTimeout(checkEngine, 800);
       }
+      checkStarted = 0;
       setEngine(false);
     });
   }
@@ -341,7 +357,7 @@
       }
     }, function (error) {
       if (count !== inspectCount) return;
-      if (error.offline) return setEngine(false);
+      if (error.offline) return engineLost();
       runError = error.message;
       render();
     });
@@ -909,7 +925,7 @@
     autoRun();
   });
 
-  el.retry.addEventListener("click", checkEngine);
+  el.retry.addEventListener("click", function () { checkStarted = 0; retried = false; checkEngine(); });
 
   // Running a method
 
@@ -961,7 +977,7 @@
     }, function (error) {
       running = false;
       quietRun = false;
-      if (error.offline) return setEngine(false);
+      if (error.offline) return engineLost();
       runError = error.message;
       render();
     });
