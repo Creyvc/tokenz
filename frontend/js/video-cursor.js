@@ -209,6 +209,12 @@
   // held in place in the same frame the scroll happens: a frame late, it would shiver with the scroll)
   function emerge(H) {
     if (!next || !onHome) return;
+    if (!diving()) {
+      if (emFrame) { cancelAnimationFrame(emFrame); emFrame = 0; }
+      emK = emTarget = 0;
+      placeEmerge();
+      return;
+    }
     emH = H || window.innerHeight;
     var top = layoutTop(next) - window.scrollY;
     emTarget = top <= 0 ? 1 : top >= emH ? 0 : 1 - top / emH;
@@ -258,6 +264,10 @@
   // Home has the cursor and the film; the other pages only the tile beside the sidebar's badge
   var onHome = !!document.querySelector(".content.home");
   if (onHome) root.classList.add("home-film");
+  // The dive is for the desktop layout only (a window over 800px wide, as home.js); in a narrower
+  // window Three Methods' cards simply scroll up under the top bar
+  var wide = window.matchMedia("(min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine)");
+  function diving() { return onHome && wide.matches; }
 
   var x = -500, y = -500, shownX = x, shownY = y, inside = false, overClickable = false, frame = 0;
   var filmFrom = null;    // where the box starts growing from (the cursor, or the middle)
@@ -317,17 +327,18 @@
   function update() {
     var f = filmState();
     emerge(f.H);
-    maskOut(f.scrollY, f.H);
+    // (in a narrow window the text just scrolls away with the first screen)
+    maskOut(diving() ? f.scrollY : 0, f.H);
     // Going back up, the tile stays with the badge and slides out with it, the film only taking over
     // once the badge has gone (or the page has scrolled well back)
     var badgeNow = document.querySelector("header.nav:not(.nav-copy) .tz-lockup");
     var badgeRect = badgeNow ? badgeNow.getBoundingClientRect() : null;
     var leavingWithBadge = box.classList.contains("is-dock") && tileIn !== null && badgeRect && badgeRect.right > 1 && f.covered > 0.3;
-    var film = !leavingWithBadge && f.grow > 0 && f.covered < 1 && !root.classList.contains("intro-play");
+    var film = diving() && !leavingWithBadge && f.grow > 0 && f.covered < 1 && !root.classList.contains("intro-play");
     // The hole follows the scroll alone, never the tile's comings and goings (it used to close a
     // moment while the tile slid out with the badge, then open again); once Three Methods has come
     // out of it and settled, it stays full and out of sight behind
-    if (root.classList.contains("intro-play")) holeTo(0, 0);
+    if (root.classList.contains("intro-play") || !diving()) holeTo(0, 0);
     else if (f.covered < 1) holeTo(f.grow, f.covered);
     else hole.style.opacity = emK >= 1 ? "0" : "1";
     // the scroll sign: only at the top of Home, fading as soon as the page moves

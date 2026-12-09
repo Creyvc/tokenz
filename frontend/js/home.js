@@ -316,8 +316,8 @@
     var lede = document.querySelector(".home-lede");
     var headline = document.querySelector(".home-headline");
     if (!lede || !headline) return;
-    // (the desktop layout: any window with a mouse or trackpad, however narrow)
-    var wide = window.matchMedia("(hover: hover), (pointer: fine)");
+    // (the desktop layout: a window over 800px wide; narrower, the narrow layout, styles.css)
+    var wide = window.matchMedia("(min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine)");
     var intro = document.querySelector(".home-intro");
     var panel = document.querySelector(".home-panel");
     var nav = document.querySelector(".nav");
@@ -1255,7 +1255,19 @@
     });
   }
 
+  // In a narrow window the links sit in a bar across the top, one or two rows high; the first
+  // screen fills the window under it (styles.css, --bar-h)
+  function barHeight() {
+    var bar = document.querySelector("header.nav:not(.nav-copy)");
+    if (!bar) return;
+    var set = function () { root.style.setProperty("--bar-h", bar.offsetHeight + "px"); };
+    set();
+    if (window.ResizeObserver) new ResizeObserver(set).observe(bar);
+    else window.addEventListener("resize", set);
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    barHeight();
     exploreButton();
     sidebarFromMethods();
     scrollEffect();

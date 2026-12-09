@@ -23,10 +23,10 @@ body {
    Windows' sit beside it and take about 17px, which made the page narrower there and everything
    sized to the window (100vw) a little too wide or off-centre. So the page's own scrollbar is
    hidden everywhere: the wheel, a trackpad, the keys and swipes still scroll it, as ever */
-/* The phone layouts (the @media (hover: none) and (pointer: coarse) blocks) are for touch screens
-   without a mouse only, not narrow windows: a desktop window of any size keeps the desktop layout,
-   whose sizes follow the window. Phones and tablets get the desktop-only notice anyway
-   (desktop-only.js) */
+/* Layouts by window width: the full desktop layout above 800px (its sizes follow the window), and a
+   narrow layout at 800px and below (a bar across the top instead of the sidebar, one column), for a
+   desktop window made narrow. The narrow layout also serves touch screens, though phones and
+   tablets get the desktop-only notice (desktop-only.js) */
 html {
   scrollbar-width: none;
   -moz-osx-font-smoothing: grayscale;
@@ -231,7 +231,7 @@ h1, h2, h3 {
 }
 
 /* Too narrow for a sidebar: switch back to a header pinned to the top */
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
   .nav {
     position: sticky;
     bottom: auto;
@@ -240,12 +240,13 @@ h1, h2, h3 {
     justify-content: space-between;
     align-items: center;
     gap: 24px;
-    padding: 20px 32px;
+    padding: 20px clamp(20px, 4vw, 32px);
   }
 
   .nav-links {
     flex-direction: row;
-    gap: 40px;
+    /* (closer together as the window narrows, so all seven fit on one row) */
+    gap: clamp(16px, 4.2vw - 4px, 40px);
   }
 
   /* Info and Cookies just join the row with the other links */
@@ -253,18 +254,25 @@ h1, h2, h3 {
     display: contents;
   }
 
+  /* The current page's dot sits under its link, so it never crowds the next one along the row */
+  .nav-dot {
+    top: 100%;
+    left: 50%;
+    margin: 7px 0 0 -3px;
+  }
+
   .content {
     margin-left: 0;
   }
 }
 
-@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference), (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
   ::view-transition-new(nav-dot) {
     animation-name: nav-dot-swing-y;
   }
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
   /* Not enough room side by side: logo on top, links centered below */
   .nav {
     flex-direction: column;
@@ -294,7 +302,7 @@ h1, h2, h3 {
 
 /* The mark has empty space on its left inside the image; pull it back so its
    visible edge lines up with the link text in the sidebar */
-@media (hover: hover), (pointer: fine) {
+@media (min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine) {
   .logo {
     margin-left: -5px;
   }
@@ -377,7 +385,7 @@ h1, h2, h3 {
 }
 
 /* No bottom in the top header layout, so leave it out there */
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
   .tz-lockup {
     display: none;
   }
@@ -491,7 +499,7 @@ html.modal-open {
   color: #262626;
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
   .modal-panel {
     padding: 48px 24px 32px;
   }
@@ -585,7 +593,7 @@ html.modal-open {
   background: #E6E6E3;
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
   .consent {
     left: 16px;
     right: 16px;
@@ -926,7 +934,7 @@ html.intro-play .intro.is-playing {
   animation: intro-blink-out 0.12s step-end forwards;
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 700px), (hover: none) and (pointer: coarse) {
   .intro-warning {
     padding: 16px;
   }
@@ -1001,7 +1009,7 @@ html.intro-play .intro.is-playing {
   color: #16171A;
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
   .content.about {
     padding: 48px 16px 80px;
   }
@@ -1029,7 +1037,7 @@ html.intro-play .intro.is-playing {
 
 /* On wider screens the column (Compare, Results and About) sits in the middle of the space right
    of the sidebar, then 60px to the left of it */
-@media (hover: hover), (pointer: fine) {
+@media (min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine) {
   .content.workbench,
   .content.results-page,
   .content.about {
@@ -2218,7 +2226,7 @@ textarea.wb-input {
 }
 
 /* On a phone the saving goes under the prompt */
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
   .wb-history-item {
     grid-template-columns: 1fr;
     grid-template-areas: "top" "text" "saved";
@@ -2857,14 +2865,14 @@ textarea.wb-input {
   }
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
   .wb-text {
     height: auto;
   }
 }
 
 /* On a phone the bubbles can take nearly the whole width */
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
   .wb-bubble {
     max-width: 92%;
   }
@@ -2875,13 +2883,13 @@ textarea.wb-input {
 }
 
 /* With the top bar pinned on narrow screens, stop the result's heading just below it */
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
   .wb-result {
     scroll-margin-top: 150px;
   }
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
   .content.workbench,
   .content.results-page {
     padding: 48px 16px 80px;
@@ -2969,7 +2977,7 @@ textarea.wb-input {
   gap: 12px 24px;
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
   .wb-shortcut {
     display: none;
   }
@@ -3137,7 +3145,7 @@ textarea.wb-input {
 }
 
 /* On a phone the bars get the whole width, with the number box under them */
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
   .wb-budget-row {
     flex-wrap: wrap;
   }
@@ -3413,7 +3421,7 @@ html.home-box-waiting .home-panel {
 }
 
 /* With the links in a top bar there's no room for halves: the panel takes the full width under it */
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
   .home-panel {
     position: relative;
     inset: auto;
@@ -3521,7 +3529,7 @@ html.home-box-waiting .home-panel {
   margin-top: 0;
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
   .wb-candidates {
     grid-template-columns: 1fr;
   }
@@ -3701,6 +3709,54 @@ html:not(.home-text-waiting):not(.home-text-on) .content.home.is-bare .home-acti
 html.home-scroll .content.home.is-bare .home-lede,
 html.home-scroll .content.home.is-bare .home-headline {
   transform: none;
+}
+
+/* A narrow window (the top bar instead of the sidebar): the first screen fills the window under the
+   bar, its text over the pixel band (the band's canvas is fixed, so the text needs its own layer).
+   The same corners as the wide layout: the headline, larger for the space, in the top-left; the
+   buttons in the bottom-left; the sentence on the right just above them; the scroll sign in the
+   bottom-right corner, clear of the buttons (at the end of this file, after its own rules) */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .content.home.is-bare .home-intro,
+  html.home-scroll .content.home.is-bare .home-intro {
+    position: relative;
+    z-index: 2;
+    height: calc(100vh - var(--bar-h, 88px));
+    height: calc(100svh - var(--bar-h, 88px));
+    min-height: 380px;
+  }
+
+  .content.home.is-bare .home-headline {
+    top: clamp(28px, 7vh, 64px);
+    right: 24px;
+    bottom: auto;
+    left: 24px;
+  }
+
+  .content.home.is-bare .home-headline > span {
+    font-size: clamp(30px, 7.2vw, 54px);
+  }
+
+  .content.home.is-bare .home-lede {
+    right: 24px;
+    bottom: 92px;
+    max-width: min(22em, calc(100% - 48px));
+    font-size: clamp(14px, 2.2vw, 17px);
+  }
+
+  .content.home.is-bare .home-actions {
+    left: 24px;
+    bottom: 24px;
+  }
+}
+
+/* The narrowest: the sentence takes the full width, left-aligned like the headline */
+@media (max-width: 520px), (hover: none) and (pointer: coarse) {
+  .content.home.is-bare .home-lede {
+    left: 24px;
+    text-align: left;
+    text-indent: 0;
+  }
 }
 
 /* Home's scroll effect (home.js, wider screens only, not for reduced motion). --grow runs from 0
@@ -3979,13 +4035,13 @@ html.home-scroll .home-method > .grainient-container {
 
 /* Without the scroll effect on a wide screen, Home's text and box stay put for one screen and
    this page scrolls up over them */
-@media (hover: hover), (pointer: fine) {
+@media (min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine) {
   html:not(.home-scroll) .content.home {
     height: 100vh;
   }
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
   .home-next {
     min-height: 0;
     padding: 48px 16px 64px;
@@ -4437,7 +4493,7 @@ html.home-scroll .faq-line {
   transform: scaleY(0);
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
   .faq {
     grid-template-columns: 1fr;
     padding: 48px 16px 64px;
@@ -4769,7 +4825,7 @@ html.home-scroll .faq-word.is-compare span {
   transition-delay: calc(var(--i) * 50ms), 0s;
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
   .measure {
     grid-template-columns: 1fr;
     padding: 48px 16px 64px;
@@ -5144,7 +5200,7 @@ html.pt-switch::view-transition-new(root) {
 
 /* On a wide screen the page doesn't scroll: the drawing fills the window, fitted to its height,
    and the wheel opens the stack in place (how-diagram.js) */
-@media (hover: hover), (pointer: fine) {
+@media (min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine) {
   html:has(.content.how),
   body:has(.content.how) {
     height: 100%;
@@ -5228,7 +5284,7 @@ html.pt-switch::view-transition-new(root) {
   100% { transform: scaleY(0); transform-origin: bottom; }
 }
 
-@media (hover: none) and (pointer: coarse), (prefers-reduced-motion: reduce) {
+@media (max-width: 800px), (hover: none) and (pointer: coarse), (prefers-reduced-motion: reduce) {
   .hw-hint {
     display: none;
   }
@@ -5348,7 +5404,7 @@ body:has(.content.how) .tz-bar {
   color: #a3a3a3;
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
   .hw-explode {
     padding: 12vh 16px 4vh;
   }
@@ -5446,7 +5502,7 @@ body:has(.content.how) .tz-bar {
 .orbs-stage.is-flat li:nth-child(2) .orb-spot { background: radial-gradient(circle at 35% 35%, #ffd8a0, #ff9a3c 35%, #ff4e1f 60%, #5a2aa0); }
 .orbs-stage.is-flat li:nth-child(3) .orb-spot { background: radial-gradient(circle at 65% 40%, #f3eeff, #b9a6ff 35%, #6f86ff 65%, #3d3dd8); }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 700px), (hover: none) and (pointer: coarse) {
   .orbs-team {
     grid-template-columns: 1fr;
     gap: 48px;
@@ -5531,7 +5587,7 @@ body:has(.content.how) .tz-bar {
 /* Home: no sidebar over the top of the page; it comes in once the Three Methods arrive and stays
    from there on down (home-nav-hidden, home.js), and fades out going back up. Wider screens only:
    on a phone it's the top bar */
-@media (hover: hover), (pointer: fine) {
+@media (min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine) {
   html.home-nav-hidden .nav {
     opacity: 0;
     visibility: hidden;
@@ -5548,7 +5604,7 @@ body:has(.content.how) .tz-bar {
    badge pushes in from the screen's left edge. The mask is a clip that moves against the rise,
    so each one is cut exactly at its own place while its words come up; it reaches a little
    out to the sides so the dot beside the active link isn't cut */
-@media (hover: hover), (pointer: fine) {
+@media (min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine) {
   html.home-nav-in .nav,
   html.home-nav-in.home-scroll .nav:not(.nav-copy) {
     transition: none;
@@ -5580,7 +5636,7 @@ body:has(.content.how) .tz-bar {
 
 /* Going back up the page, the same played backwards (home-nav-out, home.js): the links drop
    behind their masks from the bottom up, and the badge slides back out past the left edge */
-@media (hover: hover), (pointer: fine) {
+@media (min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine) {
   html.home-nav-out .nav :is(.logo, .nav-links a) {
     animation: nav-drop 0.75s cubic-bezier(0.33, 1, 0.68, 1) calc(var(--o, 0) * 75ms) both;
   }
@@ -5794,7 +5850,7 @@ html.home-scroll .faq {
   background-position: 0 0;
 }
 
-@media (hover: none) and (pointer: coarse) {
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
   .qa-head {
     position: static;
     padding-right: 0;
@@ -6661,4 +6717,26 @@ html.home-scroll .measure-title::before {
   transform: scaleY(0);
   transform-origin: top;
   animation: hw-stroke 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* The scroll sign in a narrow window: in the bottom-right corner, clear of Home's buttons, without
+   its line; in the narrowest, the sentence is in that corner, so it's left out */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .home-scroll-hint {
+    right: 24px;
+    bottom: 30px;
+    left: auto;
+    transform: none;
+    align-items: flex-end;
+  }
+
+  .home-scroll-hint-line {
+    display: none;
+  }
+}
+
+@media (max-width: 520px), (hover: none) and (pointer: coarse) {
+  .home-scroll-hint {
+    display: none;
+  }
 }

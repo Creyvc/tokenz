@@ -99,8 +99,12 @@ and `home.js` (not deferred, so it can hide Home's text before the first paint) 
 - `desktop-only.js` (every page, in `<head>`): a phone or tablet (a touch screen without a mouse, or a
   screen under 900px) gets the "Desktop only" notice, the academic notice's terminal window
   (`.desk-notice`). A desktop window of any size shows the site (the "Full window only" notice for
-  a shrunk window is switched off: `WINDOW_CHECK = false`). The phone layouts are `@media (hover: none) and (pointer: coarse)` (touch
-  screens only), never `max-width`. Screenshots at a size other than the screen's need the screen
+  a shrunk window is switched off: `WINDOW_CHECK = false`). A desktop window made narrow gets the narrow layouts:
+  `@media (max-width: 800px), (hover: none) and (pointer: coarse)` (and the 900/700/600px steps the
+  same way), a bar across the top instead of the sidebar, one column. The desktop-only blocks are
+  `(min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine)`, matched by
+  `wide` in home.js and video-cursor.js (Home's dive and scroll effects run only there; narrow, the
+  first screen fills the window under the bar, `--bar-h`, and simply scrolls away). Screenshots at a size other than the screen's need the screen
   faked too (the test browser makes the screen the window's size).
 - `scroll-pace.js`: paces the wheel. Every mouse-wheel click scrolls the same 12% of the window on
   any mouse or system; trackpad steps pass as they are. Pages slow it with `TokenzScrollPace()`.

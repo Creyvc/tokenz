@@ -28,8 +28,8 @@
   var stage = document.querySelector(".hw-diagram");
   if (!stage) return;
   var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // (a touch screen without a mouse; a narrow desktop window keeps the full drawing)
-  var phone = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+  // (a window 800px wide or narrower, or a touch screen: the drawing open and still, the steps below)
+  var phone = window.matchMedia("(max-width: 800px), (hover: none) and (pointer: coarse)").matches;
   var VIOLET = "#8B7FF2", LINE = "rgba(255,255,255,0.82)", DIM = "rgba(255,255,255,0.34)";
   var DEG = Math.PI / 180, ISO = Math.atan(Math.SQRT1_2), SCALE = 1 / Math.cos(ISO);
   var W0 = 1200, H0 = 1370;   // the drawing's own size at the first angle, in its units
