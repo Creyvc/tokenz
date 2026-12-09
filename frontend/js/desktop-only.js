@@ -1,20 +1,20 @@
-// Tokenz is shown only in a full-size desktop window. A page can't stop a window being resized or
-// opened on a phone, so otherwise the site is covered by a notice, in the academic notice's
+// Tokenz is made for desktop computers. A page can't stop being opened on a phone, so on a phone or
+// tablet the site is covered by a notice, in the academic notice's
 // terminal-style window on its white cover (intro-warning-* and .desk-notice in styles.css),
 // blinking in piece by piece the same way, without a tick box or Continue. Nothing underneath
-// changes: once the window is full size again the notice goes and the page carries on where it was.
+// changes underneath. A desktop window of any size shows the site (the "Full window only" notice for a
+// window smaller than its screen is switched off: WINDOW_CHECK).
 // - Not a computer (a phone or tablet: a touch screen with no mouse, or a screen under MIN_SCREEN
 //   wide): "Desktop only".
-// - A desktop window clearly smaller than its screen (under WIDE of the screen's width or TALL of
-//   its height): "Full window only". Measured with the window's own size against the screen's
-//   (outerWidth, screen.availWidth), so zooming the page in or out doesn't count.
+// - (off) A desktop window clearly smaller than its screen (under WIDE of the screen's width or TALL
+//   of its height): "Full window only". Turn WINDOW_CHECK back on to bring it back.
 // - While it shows, the page under it can't be scrolled, clicked or reached with the keyboard.
 // Loaded in every page's <head>; the notice is built once the page is read.
 (function () {
   // px: narrower screens aren't computers' (phones, small tablets). Not higher: a Windows laptop
   // with its screen scaled up (150% is common) reports a "screen" of only about 900-1000px
   var MIN_SCREEN = 900;
-  var WIDE = 0.85, TALL = 0.8;
+  var WIDE = 0.85, TALL = 0.8, WINDOW_CHECK = false;
   var root = document.documentElement;
   var notice = null, card = null, state = "";
   var MARK = '<svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><path d="M6 14 H15 L25 32 L15 50 H6 L16 32 Z"/>' +
@@ -39,6 +39,7 @@
   function check() {
     var screenWide = Math.max(screen.width, screen.availWidth || 0);
     if (touchOnly() || screenWide < MIN_SCREEN) return "device";
+    if (!WINDOW_CHECK) return "";
     var outerW = window.outerWidth || window.innerWidth, outerH = window.outerHeight || window.innerHeight;
     var availW = screen.availWidth || screen.width, availH = screen.availHeight || screen.height;
     if (outerW < WIDE * availW || outerH < TALL * availH) return "window";
