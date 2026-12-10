@@ -81,19 +81,35 @@
   }
 
   // Plays the recording at once if it's ready; says whether there's one to play at all
+  // The hello last asked for: if the recording is still loading, or the sound is still waking up
+  // (the very first hello, which wakes it, used to be lost that way and only the second was heard),
+  // it plays once they're ready, as long as that's within WAIT ms and nothing else was asked since
+  var WAIT = 1200, asked = null;
   function play(name, index, tap) {
     var url = name.getAttribute("data-hello-audio");
     if (!url || !decoded[url]) return false;
-    var buffer = ready[url];
-    if (!buffer) {
-      // still loading (or missing): the browser's voice if it turns out to be missing
-      decoded[url].catch(function () { speak(name, index); });
-      return true;
-    }
+    var ask = asked = { name: name, at: performance.now() };
+    var go = function () {
+      if (asked !== ask || performance.now() - ask.at > WAIT) return;
+      asked = null;
+      start(name, index, ready[url]);
+    };
+    var whenAwake = function () {
+      var c = audio();
+      // (a tap has just woken the sound: started now, it plays the moment it's awake)
+      if (c.state === "running" || tap) { go(); return; }
+      // not awake yet: wait for it (if the page isn't allowed sound yet, nothing clicked so far,
+      // it never wakes and the hello stays quiet)
+      c.resume().then(function () { if (c.state === "running") go(); }).catch(function () {});
+    };
+    if (ready[url]) whenAwake();
+    // still loading: then, or the browser's voice if it turns out to be missing
+    else decoded[url].then(whenAwake, function () { if (asked === ask) speak(name, index); });
+    return true;
+  }
+
+  function start(name, index, buffer) {
     var c = audio();
-    // not allowed to make sound yet (nothing clicked so far): stay quiet. (A tap has just woken the
-    // sound, which takes a moment: it plays as soon as it's awake)
-    if (c.state !== "running" && !tap) return true;
     stop();
     var source = c.createBufferSource();
     source.buffer = buffer;
