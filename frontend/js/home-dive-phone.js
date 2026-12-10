@@ -94,10 +94,14 @@
       if (frame) { cancelAnimationFrame(frame); frame = 0; }
       if (k || drawn) { k = target = 0; window.TokenzDive = 0; paint(0); }
       setClass("home-dive-out", false);
+      setClass("home-dive-snap", false);
       place();
       return;
     }
     var H = windowH(), y = window.scrollY, playing = root.classList.contains("intro-play");
+    // (the stop at Three Methods, styles.css, is only on from the first screen to just into Three
+    // Methods: lower down the page scrolls with the browser's own glide, like every other page)
+    setClass("home-dive-snap", y < layoutTop(next) + 0.5 * H);
     // The first screen's text slides down out of sight as soon as the page moves, one piece after
     // another, and comes back the same way at the top (html.home-dive-out, styles.css: played over a
     // moment, so it never shivers with the scroll)
@@ -193,32 +197,48 @@
   measure();
 })();
 
-// The FAQ on a phone or in a narrow window: with no pointer to hover, the question nearest the
-// middle of the screen (below the glass bar) is the one lit, its violet sweeping in as it reaches
-// the middle and back out as it leaves (html .qa-item.is-lit, styles.css)
+// On a phone or in a narrow window, the piece nearest the middle of the screen (below the glass
+// bar) is picked out as the page scrolls:
+// - the FAQ: with no pointer to hover, that question is lit, its violet sweeping in as it reaches
+//   the middle and back out as it leaves (.qa-item.is-lit, styles.css)
+// - What We Measure: that measure grows to its full size, the width of the screen, and the others
+//   shrink to half (.measure-item.is-focus, styles.css)
+// (where each sits is read from the page's layout, not from how it's drawn, so a measure growing or
+// shrinking never changes which one is picked)
 (function () {
-  var items = [].slice.call(document.querySelectorAll(".home-cover .qa-item"));
-  if (!items.length) return;
   var narrow = window.matchMedia("(max-width: 800px), (hover: none) and (pointer: coarse)");
   var bar = document.querySelector("header.nav:not(.nav-copy)");
-  var lit = null, queued = false;
+  var groups = [
+    { items: document.querySelectorAll(".home-cover .qa-item"), name: "is-lit", reach: 0.3, on: null },
+    { items: document.querySelectorAll(".home-end .measure-item"), name: "is-focus", reach: 0.5, on: null }
+  ].filter(function (group) { return group.items.length; });
+  if (!groups.length) return;
+  groups.forEach(function (group) { group.items = [].slice.call(group.items); });
+  function layoutTop(el) {
+    var top = 0;
+    for (; el; el = el.offsetParent) top += el.offsetTop;
+    return top;
+  }
+  var queued = false;
   function pick() {
     queued = false;
-    var best = null;
-    if (narrow.matches) {
-      var top = bar ? bar.getBoundingClientRect().bottom : 0, H = window.innerHeight;
-      var mid = (top + H) / 2, reach = (H - top) * 0.3, gap = Infinity;
-      items.forEach(function (item) {
-        var r = item.getBoundingClientRect();
-        // (0 when the middle line runs through it, otherwise how far it is from the line)
-        var d = r.top > mid ? r.top - mid : r.bottom < mid ? mid - r.bottom : 0;
-        if (d < gap && d <= reach) { gap = d; best = item; }
-      });
-    }
-    if (best === lit) return;
-    if (lit) lit.classList.remove("is-lit");
-    if (best) best.classList.add("is-lit");
-    lit = best;
+    var top = bar ? bar.getBoundingClientRect().bottom : 0, H = window.innerHeight;
+    var mid = window.scrollY + (top + H) / 2;
+    groups.forEach(function (group) {
+      var best = null, gap = Infinity;
+      if (narrow.matches) {
+        group.items.forEach(function (item) {
+          var from = layoutTop(item), to = from + item.offsetHeight;
+          // (0 when the middle line runs through it, otherwise how far it is from the line)
+          var d = from > mid ? from - mid : to < mid ? mid - to : 0;
+          if (d < gap && d <= (H - top) * group.reach) { gap = d; best = item; }
+        });
+      }
+      if (best === group.on) return;
+      if (group.on) group.on.classList.remove(group.name);
+      if (best) best.classList.add(group.name);
+      group.on = best;
+    });
   }
   function queue() {
     if (!queued) { queued = true; requestAnimationFrame(pick); }
@@ -227,4 +247,45 @@
   window.addEventListener("resize", queue);
   if (narrow.addEventListener) narrow.addEventListener("change", queue);
   pick();
+})();
+
+// The squeeze between Three Methods and What We Measure (styles.css, .squeeze): it plays once each
+// time the line between the two crosses the middle of the screen, going down or coming back up.
+// (A little either side of the middle counts as the same side, so a finger resting on the line
+// doesn't set it off again and again; and it isn't started again while it's playing)
+(function () {
+  var end = document.querySelector(".home-end");
+  var mark = document.querySelector(".squeeze");
+  if (!end || !mark) return;
+  var root = document.documentElement;
+  var narrow = window.matchMedia("(max-width: 800px), (hover: none) and (pointer: coarse)");
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var side = null, playing = 0, queued = false;
+  function layoutTop(el) {
+    var top = 0;
+    for (; el; el = el.offsetParent) top += el.offsetTop;
+    return top;
+  }
+  function check() {
+    queued = false;
+    if (!narrow.matches || still.matches) { side = null; return; }
+    var line = layoutTop(end) - window.scrollY, mid = window.innerHeight * 0.55, give = 40;
+    var now = line < mid - give ? "below" : line > mid + give ? "above" : side;
+    if (side && now !== side && !playing) {
+      root.classList.remove("squeeze-on");
+      void mark.offsetWidth;   // (starts it from the beginning)
+      root.classList.add("squeeze-on");
+      playing = setTimeout(function () {
+        root.classList.remove("squeeze-on");
+        playing = 0;
+      }, 1350);
+    }
+    side = now;
+  }
+  function queue() {
+    if (!queued) { queued = true; requestAnimationFrame(check); }
+  }
+  window.addEventListener("scroll", queue, { passive: true });
+  window.addEventListener("resize", queue);
+  check();
 })();

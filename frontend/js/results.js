@@ -6,8 +6,8 @@
   var METHODS = ["nlp", "tfidf", "ai"];
   var NAMES = { nlp: "NLP", tfidf: "TF-IDF", ai: "AI rewrite" };
   var LEVELS = {
-    conservative: "1 · Conservative", balanced: "2 · Balanced",
-    aggressive: "3 · Aggressive", maximum: "4 · Maximum"
+    conservative: "1 | Conservative", balanced: "2 | Balanced",
+    aggressive: "3 | Aggressive", maximum: "4 | Maximum"
   };
   var OUTCOMES = { review_required: "Needs review", unchanged: "Original kept", error: "Couldn't run" };
 
@@ -140,8 +140,8 @@
     var one = card("section", "rs-card", NAMES[method]);
     one.head.append(make("span", "wb-pill is-" + r.status, OUTCOMES[r.status] || r.status));
     one.box.append(slot(make("p", "rs-card-num"), r.reduction_percent.toFixed(1) + "%"),
-      foot(r.original_target_tokens + " → " + r.candidate_target_tokens + " tokens · " + r.tokens_saved + " saved" +
-        (method === "ai" && r.chosen ? " · " + r.chosen : "")));
+      foot(r.original_target_tokens + " → " + r.candidate_target_tokens + " tokens | " + r.tokens_saved + " saved" +
+        (method === "ai" && r.chosen ? " | " + String(r.chosen).replace(/ \u00b7 /g, " | ") : "")));
     cards.append(one.box);
   });
   box.append(cards);
@@ -184,7 +184,7 @@
       if (!bar.baseline) {
         var saved = bar.original - bar.tokens;
         rows.push(["is-base", "original", bar.original]);
-        rows.push(["is-saved", "saved", saved + " · " + (bar.original ? (100 * saved / bar.original).toFixed(1) : "0.0") + "%"]);
+        rows.push(["is-saved", "saved", saved + " | " + (bar.original ? (100 * saved / bar.original).toFixed(1) : "0.0") + "%"]);
       }
       return rows;
     }
@@ -256,7 +256,7 @@
     var tr = make("tr");
     [NAMES[method], r.original_target_tokens, r.candidate_target_tokens, r.tokens_saved,
       r.reduction_percent.toFixed(1) + "%", r.elapsed_seconds.toFixed(3) + " s",
-      OUTCOMES[r.status] || r.status, settings + " · " + runs[method].encoding].forEach(function (value) {
+      OUTCOMES[r.status] || r.status, settings + " | " + runs[method].encoding].forEach(function (value) {
       tr.append(make("td", null, String(value)));
     });
     tbody.append(tr);
@@ -271,7 +271,10 @@
   // The texts themselves, for checking
 
   var details = make("details", "wb-details");
-  details.append(make("summary", null, "Prompts and suggestions"));
+  var summary = make("summary", null, "Prompts and suggestions");
+  // (everything under the line goes in one box, so it can open and close smoothly: below)
+  var body = make("div", "rs-details-body");
+  details.append(summary, body);
   // Your prompt once at the top (it's the same for every method), then one box per method:
   // its name, how many tokens it went from and to, and its suggestion
   var counts = done.map(function (method, i) { return results[i].original_target_tokens; });
@@ -281,7 +284,7 @@
   mineHead.append(make("h3", "rs-text-name", "Your prompt"));
   if (same) mineHead.append(make("span", "rs-text-count", counts[0] + " tokens"));
   mine.append(mineHead, make("div", "wb-text rs-text-body", results[0].original_text));
-  details.append(mine);
+  body.append(mine);
   done.forEach(function (method, i) {
     var r = results[i];
     var kept = r.candidate_text === r.original_text;
@@ -290,10 +293,47 @@
     var saved = r.original_target_tokens - r.candidate_target_tokens;
     var pct = r.original_target_tokens ? (100 * saved / r.original_target_tokens).toFixed(1) : "0.0";
     head.append(make("h3", "rs-text-name", NAMES[method]),
-      make("span", "rs-text-count", kept ? "Original kept · " + r.candidate_target_tokens + " tokens" :
-        r.original_target_tokens + " → " + r.candidate_target_tokens + " tokens · saves " + saved + " (" + pct + "%)"));
+      make("span", "rs-text-count", kept ? "Original kept | " + r.candidate_target_tokens + " tokens" :
+        r.original_target_tokens + " → " + r.candidate_target_tokens + " tokens | saves " + saved + " (" + pct + "%)"));
     group.append(head, make("div", "wb-text rs-text-body", r.candidate_text));
-    details.append(group);
+    body.append(group);
   });
   box.append(details);
+
+  // Opening and closing glide: the box under the line grows to its height and fades in, or
+  // shrinks away and fades out, easing in and out, and the arrow turns with it (styles.css,
+  // .rs-details-body and .is-open). A click part-way through turns it round from where it is.
+  // With reduced motion it just opens and shuts
+  var glide = null;
+  summary.addEventListener("click", function (event) {
+    event.preventDefault();
+    var opening = !details.classList.contains("is-open");
+    var from = details.open ? body.getBoundingClientRect().height : 0;
+    var fade = details.open ? +getComputedStyle(body).opacity : 0;
+    if (glide) { glide.cancel(); glide = null; }
+    details.classList.toggle("is-open", opening);
+    if (opening) details.open = true;
+    if (still || !body.animate) {
+      if (!opening) details.open = false;
+      return;
+    }
+    var to = opening ? body.scrollHeight : 0;
+    body.style.overflow = "hidden";
+    var run = body.animate([
+      { height: from + "px", opacity: fade },
+      { height: to + "px", opacity: opening ? 1 : 0 }
+    ], {
+      duration: opening ? 560 : 420,
+      easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+      fill: "forwards"
+    });
+    glide = run;
+    run.onfinish = function () {
+      if (glide !== run) return;
+      if (!opening) details.open = false;
+      body.style.overflow = "";
+      run.cancel();
+      glide = null;
+    };
+  });
 })();

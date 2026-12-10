@@ -26,7 +26,9 @@
   document.body.prepend(canvas);
   var g = canvas.getContext("2d");
 
-  var BG = "#0E0F12";
+  // (the page's dark; pure black on a phone or in a narrow window, the same black as Safari's bars
+  // above and below the page there, styles.css)
+  var BG = "#0E0F12", BG_NARROW = "#000000";
   var GLOW = [[0, "#D7D6E4"], [0.3, "#BDBADB"], [0.52, "#9993CC"], [0.7, "#6D64B5"], [0.86, "#38317A"], [1, "#16132C"]];
   var CH_W = 10, CH_H = 13; // the token indexes' character grid, in pixels
   var TRAIL = 16;           // a column's bright head and its fading trail, in characters
@@ -321,7 +323,8 @@
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     g.globalAlpha = dark;
-    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var bg = narrowMq.matches ? BG_NARROW : BG;
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
     // (the band drawn bigger about the window's middle, where the hole opens)
     g.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * W / 2 * (1 - zoom), dpr * (H / 2 * (1 - zoom) + shift));
     // the band's squares, as a shape to paint inside (zoomed with the dive, above)
@@ -356,7 +359,7 @@
     g.restore();
     g.globalAlpha = dark;
     // the holes in the band's edge
-    g.fillStyle = BG;
+    g.fillStyle = bg;
     for (var h = 0; h < holes.length; h++) g.fillRect(holes[h][1], holes[h][2], holes[h][3], holes[h][3]);
     g.globalAlpha = 1;
 

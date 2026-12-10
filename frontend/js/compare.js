@@ -9,10 +9,10 @@
   // Every finished run this visit, newest first, with the form as it was when it ran
   var HISTORY_KEY = "tokenz_history";
   var HISTORY_MAX = 30;
-  var LEVEL_NAMES = { conservative: "1 · Conservative", balanced: "2 · Balanced", aggressive: "3 · Aggressive", maximum: "4 · Maximum" };
+  var LEVEL_NAMES = { conservative: "1 | Conservative", balanced: "2 | Balanced", aggressive: "3 | Aggressive", maximum: "4 | Maximum" };
   var NAMES = { nlp: "NLP", tfidf: "TF-IDF", ai: "AI rewrite" };
   // Names for the AI models; the engine's health check sends the same ones with each model
-  var AI_LABELS = { qwen: "Qwen · Groq", gemini_flash: "Gemini Flash · Google", gpt_oss_120b: "GPT-OSS 120B · Groq" };
+  var AI_LABELS = { qwen: "Qwen | Groq", gemini_flash: "Gemini Flash | Google", gpt_oss_120b: "GPT-OSS 120B | Groq" };
   var AI_PROVIDERS = { qwen: "groq", gemini_flash: "gemini", gpt_oss_120b: "groq" };
   var AI_STATES = { accepted: ["Shorter", "review_required"], rejected: ["Original kept", "unchanged"],
     failed: ["Couldn't run", "error"], running: ["Still working…", "running"] };
@@ -260,8 +260,8 @@
       box.value = row.key;
       box.disabled = !row.available;
       var text = make("span");
-      text.append(make("span", "wb-ai-model-name", row.label), make("span", "wb-ai-model-id", " " + row.model));
-      if (!row.available) text.append(make("span", "wb-ai-model-id", " · " + row.reason));
+      text.append(make("span", "wb-ai-model-name", String(row.label).replace(/ \u00b7 /g, " | ")), make("span", "wb-ai-model-id", " " + row.model));
+      if (!row.available) text.append(make("span", "wb-ai-model-id", " | " + row.reason));
       label.append(box, text);
       picker.append(label);
     });
@@ -419,7 +419,7 @@
       if (row.mandatory_reasons.indexOf("Request or instruction") !== -1) why.push("it asks for something");
       if (row.mandatory_reasons.indexOf("Text the task works on") !== -1) why.push("it's the text your task works on");
       if (words.length) why.push("contains " + words.join(", "));
-      item.querySelector(".wb-sentence-why").textContent = why.length && !isTask ? "Always kept: " + why.join(" · ") : "";
+      item.querySelector(".wb-sentence-why").textContent = why.length && !isTask ? "Always kept: " + why.join(" | ") : "";
     });
   }
 
@@ -554,7 +554,7 @@
           el.least.textContent = "least " + minimum;
         }
         var share = state.budget ? Math.round(100 * state.budget / plan.original_tokens) : null;
-        el.share.textContent = share == null ? "" : state.budget + " of " + plan.original_tokens + " tokens · keeps about " + share + "%";
+        el.share.textContent = share == null ? "" : state.budget + " of " + plan.original_tokens + " tokens | keeps about " + share + "%";
       } else if (!state.text.trim()) {
         // No prompt (after Clear, or before one is typed): the bars sit empty, at 0
         slider.set({ min: 0, max: 1, value: 0, disabled: true, floor: null });
@@ -741,10 +741,17 @@
   }
 
   // The panel: slides in from the right as a window over the page; slides back out to close
-  el.historyOpen.addEventListener("click", function () {
+  el.historyOpen.addEventListener("click", function (event) {
     renderHistory();
     el.history.classList.remove("is-closing");
     el.history.showModal();
+    // Opened with a tap or a click, the panel itself takes the focus, not its first button, so
+    // "Clear history" isn't drawn with the keyboard's outline; opened from the keyboard (detail 0)
+    // the browser's own choice stays, so Tab and Enter work as usual
+    if (event.detail > 0) {
+      el.history.tabIndex = -1;
+      el.history.focus({ preventScroll: true });
+    }
   });
 
   // (0.9s: as long as the panel takes to slide out, wb-menu-out in styles.css)
@@ -1141,7 +1148,7 @@
   function bubble(kind, title, box, count) {
     var figure = make("figure", "wb-bubble " + kind);
     box.classList.add("wb-bubble-text");
-    figure.append(box, make("figcaption", "wb-bubble-meta", title + (count == null ? "" : " · " + count + " tokens")));
+    figure.append(box, make("figcaption", "wb-bubble-meta", title + (count == null ? "" : " | " + count + " tokens")));
     return figure;
   }
 
@@ -1169,7 +1176,7 @@
       else parts.push(reason);
     });
     if (words.length) parts.push("Contains " + words.join(", "));
-    return parts.join(" · ");
+    return parts.join(" | ");
   }
 
   // Tick Keep on a removed sentence and run again, without scrolling back up
@@ -1201,7 +1208,7 @@
           restore.textContent = "Running…";
           restoreSentence(row.index);
         });
-        kept.append(" · ", restore);
+        kept.append(" | ", restore);
       }
       tr.append(make("td", null, row.text), kept,
         make("td", "wb-num", row.score == null ? "—" : Math.round(row.score * 100) + "%"),
@@ -1262,7 +1269,7 @@
       card.append(top, body);
       body.append(make("p", "wb-candidate-model", candidate.model));
       if (candidate.optimized_tokens != null) {
-        body.append(make("p", "wb-candidate-num", candidate.optimized_tokens + " tokens · " +
+        body.append(make("p", "wb-candidate-num", candidate.optimized_tokens + " tokens | " +
           candidate.reduction_percent.toFixed(1) + "% fewer"));
       }
       if (candidate.status === "accepted") {

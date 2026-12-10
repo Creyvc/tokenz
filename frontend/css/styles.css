@@ -2173,6 +2173,11 @@ textarea.wb-input {
   border-color: #9a9a9a;
 }
 
+/* (the panel itself takes the focus when it's opened with a tap or a click, compare.js: no outline) */
+.wb-history:focus {
+  outline: none;
+}
+
 .wb-history-item.is-current {
   border-color: #16171A;
   box-shadow: 0 0 0 1px #16171A;
@@ -2782,7 +2787,51 @@ textarea.wb-input {
 }
 
 .content.results-page .wb-details[open] {
-  padding-bottom: 22px;
+  padding-bottom: 0;
+}
+
+/* "Prompts and suggestions" opening and closing (results.js): what's under the line sits in one
+   box that grows and shrinks smoothly, its space under the texts inside it so that glides too; the
+   arrow is drawn here, turning from pointing right to pointing down as it opens */
+.rs-details-body {
+  display: flow-root;
+}
+
+.rs-details-body::after {
+  content: "";
+  display: block;
+  height: 22px;
+}
+
+.results-page .wb-details summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+}
+
+.results-page .wb-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.results-page .wb-details summary::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid currentColor;
+  transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.results-page .wb-details.is-open summary::before {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-page .wb-details summary::before {
+    transition: none;
+  }
 }
 
 .rs-text-head {
@@ -5557,23 +5606,8 @@ body:has(.content.how) .tz-bar {
   75%  { filter: none; }
 }
 
-/* The method tabs have no background of their own to turn negative, so they flash solid black,
-   back to their own look in between (white for the chosen one) */
-.wb-segmented .wb-flash {
-  --tab-bg: transparent;
-  animation-name: wb-flash-tab;
-}
-
-.wb-segmented input:checked + .wb-flash {
-  --tab-bg: #ffffff;
-}
-
-@keyframes wb-flash-tab {
-  0%   { background-color: #16171A; color: #ffffff; }
-  25%  { background-color: var(--tab-bg); color: #16171A; }
-  50%  { background-color: #16171A; color: #ffffff; }
-  75%  { background-color: var(--tab-bg); color: #16171A; }
-}
+/* (Compare's method tabs flash the same way as the History button: the chosen tab, its violet
+   and white turned to their negative and back, twice) */
 
 @media (prefers-reduced-motion: reduce) {
   .wb-flash {
@@ -5856,6 +5890,22 @@ html.home-scroll .faq {
 
   .qa-item.is-lit :is(.qa-num, .qa-q span, .qa-a span) {
     background-position: 0 0;
+  }
+
+  /* (quicker than a computer's hover sweep, so it's plain to see as a question reaches the middle:
+     about half a second, the question and answer close behind the number) */
+  .qa-num,
+  .qa-q span,
+  .qa-a span {
+    transition-duration: 0.55s;
+  }
+
+  .qa-q span {
+    transition-delay: 0.05s;
+  }
+
+  .qa-a span {
+    transition-delay: 0.1s;
   }
 }
 
@@ -7439,24 +7489,211 @@ html.home-scroll .measure-title::before {
 
 /* Home's dive on a phone or in a narrow window (home-dive-phone.js): the page stops at the top of
    Three Methods however hard it's flicked from the first screen, so its title and first panel are
-   never flown past. (The rest of the page scrolls freely.) Touch screens only: a mouse wheel
+   never flown past. Only around there (html.home-dive-snap, home-dive-phone.js: from the first
+   screen to just into Three Methods): further down the page scrolls exactly as the browser does,
+   as on every other page. Touch screens only: a mouse wheel
    is already paced (scroll-pace.js), and its gliding would fight the stops */
 @media (hover: none) and (pointer: coarse) {
-  html.home-dive-ph {
+  html.home-dive-ph.home-dive-snap {
     scroll-snap-type: y proximity;
   }
 
   /* (the whole page is a place it may rest, so a flick anywhere is still watched for the stop
      below; between the first screen and Three Methods, home-dive-phone.js settles it) */
-  html.home-dive-ph body {
+  html.home-dive-ph.home-dive-snap body {
     scroll-snap-align: start;
   }
 
   /* (Three Methods' title and sentence, a block shorter than the window, so the stop is exact; it
      lines up the section's own top with the top of the window) */
-  html.home-dive-ph .home-next-intro {
+  html.home-dive-ph.home-dive-snap .home-next-intro {
     scroll-snap-align: start;
     scroll-snap-stop: always;
     scroll-margin-top: calc(var(--bar-h, 66px) + 32px);
+  }
+}
+
+/* What We Measure on a phone or in a narrow window: the measure in the middle of the screen is at
+   full size, as wide as the screen, and the others are half that, faded back; as one reaches the
+   middle it grows into place and the one leaving shrinks away, each over a moment rather than step
+   by step with the finger, so it stays smooth (home-dive-phone.js, .is-focus). Each keeps its place
+   in the page, so nothing below moves. With reduced motion they all just show at full size */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .measure-item,
+  .measure-item:nth-child(even) {
+    max-width: none;
+    margin-left: 0;
+    transform: scale(0.5);
+    transform-origin: 0 50%;
+    opacity: 0.45;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+  }
+
+  .measure-item.is-focus {
+    transform: none;
+    opacity: 1;
+  }
+
+  .measure-mark {
+    width: 150px;
+    height: 150px;
+  }
+
+  .measure-num {
+    top: 134px;
+    font-size: 14px;
+  }
+
+  .measure-name {
+    margin-top: 22px;
+    font-size: 22px;
+  }
+
+  .measure-text {
+    margin-top: 12px;
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 800px) and (prefers-reduced-motion: reduce), (hover: none) and (pointer: coarse) and (prefers-reduced-motion: reduce) {
+  .measure-item,
+  .measure-item:nth-child(even) {
+    transform: none;
+    opacity: 1;
+    transition: none;
+  }
+}
+
+/* The squeeze, between Three Methods and What We Measure on a phone or in a narrow window
+   (home-dive-phone.js plays it, html.squeeze-on, as the line between the two crosses the middle of
+   the screen, either way). What Tokenz does, in its own logo: the mark's two halves, big and in
+   ink, sweep in from the sides and close on the middle while the page between them narrows, as if
+   squeezed; the violet diamond pops between them and bursts into eight bits, like Home's pixel
+   band; then the halves sweep back out and What We Measure opens up to its full width. 1.3s, over
+   a moment rather than with the finger, so it stays smooth. Hidden the rest of the time; taller
+   than the window, so Safari never takes it for a bar (see .see-through) */
+.squeeze {
+  display: none;
+}
+
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference), (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .squeeze {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: -5vh;
+    left: 0;
+    z-index: 13;
+    width: 100%;
+    height: 110vh;
+    overflow: hidden;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  html.squeeze-on .squeeze {
+    visibility: visible;
+  }
+
+  .squeeze-mark {
+    position: relative;
+    width: min(84vw, 440px);
+    aspect-ratio: 1;
+  }
+
+  .squeeze-mark svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .squeeze-l,
+  .squeeze-r {
+    fill: #16171A;
+  }
+
+  .squeeze-d {
+    fill: #5B4FD6;
+    transform: scale(0);
+  }
+
+  .squeeze-mark i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    background: #5B4FD6;
+    opacity: 0;
+  }
+
+  .squeeze-mark i:nth-of-type(even) {
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    background: #8F86E8;
+  }
+
+  html.squeeze-on .squeeze-l {
+    animation: squeeze-left 1.3s both;
+  }
+
+  html.squeeze-on .squeeze-r {
+    animation: squeeze-right 1.3s both;
+  }
+
+  html.squeeze-on .squeeze-d {
+    animation: squeeze-diamond 1.3s both;
+  }
+
+  html.squeeze-on .squeeze-mark i {
+    animation: squeeze-bit 1.3s both;
+  }
+
+  /* (the page itself, narrowed as the halves close and opening back out after) */
+  html.squeeze-on .home-next .home-row,
+  html.squeeze-on .home-end .measure {
+    animation: squeeze-page 1.3s both;
+  }
+
+  @keyframes squeeze-left {
+    0%   { transform: translateX(-110%); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35); }
+    36%  { transform: translateX(0); }
+    54%  { transform: translateX(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+    100% { transform: translateX(-110%); }
+  }
+
+  @keyframes squeeze-right {
+    0%   { transform: translateX(110%); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35); }
+    36%  { transform: translateX(0); }
+    54%  { transform: translateX(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+    100% { transform: translateX(110%); }
+  }
+
+  @keyframes squeeze-diamond {
+    0%, 33% { transform: scale(0); }
+    42%     { transform: scale(1.7); }
+    52%     { transform: scale(1); }
+    64%     { transform: scale(1); }
+    80%     { transform: scale(0); }
+    100%    { transform: scale(0); }
+  }
+
+  @keyframes squeeze-bit {
+    0%, 40% { opacity: 0; transform: rotate(var(--a)) translateX(0) rotate(45deg); }
+    44%     { opacity: 1; }
+    80%     { opacity: 1; }
+    100%    { opacity: 0; transform: rotate(var(--a)) translateX(min(46vw, 230px)) rotate(45deg); }
+  }
+
+  @keyframes squeeze-page {
+    0%   { transform: scaleX(1); opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35); }
+    36%  { transform: scaleX(0.82); opacity: 0.35; }
+    54%  { transform: scaleX(0.82); opacity: 0.35; animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+    100% { transform: scaleX(1); opacity: 1; }
   }
 }
