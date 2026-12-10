@@ -161,6 +161,9 @@
       var box = document.querySelector(".home-method." + name);
       if (!box) return;
       var look = METHOD_COLORS[name];
+      // (on a phone or in a narrow window the panels are small and seen close up: drawn sharp, with
+      // less grain of their own, so the colours read clearly rather than as moving specks)
+      var narrowNow = window.matchMedia("(max-width: 800px), (hover: none) and (pointer: coarse)").matches;
       var background = window.Grainient(box, {
         colors: look.colors,
         angle: look.angle,
@@ -168,10 +171,10 @@
         speed: 16,
         flow: 2.6,
         silk: 0.35,
-        grainAmount: 0.08,
+        grainAmount: narrowNow ? 0.025 : 0.08,
         intro: false,
         // Soft colours under a CSS grain: a quarter of the pixels of a Retina canvas looks the same
-        dpr: 1
+        dpr: narrowNow ? 2 : 1
       });
       if (background) box.classList.add("is-lit");
       methodBackgrounds[name] = background;

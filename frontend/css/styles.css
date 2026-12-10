@@ -7280,3 +7280,12 @@ html.home-scroll .measure-title::before {
     box-shadow: 0 3px 12px rgba(17, 17, 26, 0.1);
   }
 }
+
+/* Three Methods' panels on a phone or in a narrow window: a much lighter film grain over the
+   colours (home.js also draws them sharp, with less grain of their own), so the gradients read
+   clearly instead of as moving specks */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .home-method::after {
+    opacity: 0.22;
+  }
+}
