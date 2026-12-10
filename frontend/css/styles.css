@@ -6410,13 +6410,13 @@ html.home-scroll.home-film .content.home.is-bare {
   left: 0;
   top: 0;
   z-index: 10001;
-  padding: 8px 14px;
+  padding: 5px 9px;
   background: #16171A;
   color: #ffffff;
-  font-size: 13px;
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 16px;
+  letter-spacing: 0.1em;
+  line-height: 12px;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
