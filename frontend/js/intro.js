@@ -175,8 +175,14 @@
     });
   }
 
-  var N_OUTER = 160; // points around each shape's outside
-  var N_INNER = 64;  // points around its hole
+  // A light version on phones and tablets (a touch screen, or a small screen): the gooey blur
+  // filters, which phones (Safari above all) redraw slowly, are left out, and the outlines have
+  // fewer points; the motion is the same. A computer that turns out to be slow switches to it
+  // too, part way through (see frame)
+  var LITE = (window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches) ||
+    Math.min(screen.width, screen.height) < 600;
+  var N_OUTER = LITE ? 96 : 160; // points around each shape's outside
+  var N_INNER = LITE ? 40 : 64;  // points around its hole
   var INK = "#16171A";
   var SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -632,7 +638,18 @@
     // The clock moves on by each frame's time, but never more than a 30th of a second at once:
     // if the computer stalls for a moment, the motion slows through it instead of jumping ahead
     var clock = 0, lastTime = null;
+    var lite = LITE, slow = 0, counted = 0;
     function frame(time) {
+      // (a computer whose frames keep coming slowly, under about 35 a second, drops the filters
+      // for the rest of it)
+      if (!lite && lastTime !== null && ++counted > 3) {
+        if (time - lastTime > 28) slow++;
+        if (slow >= 6) {
+          lite = true;
+          blob.removeAttribute("filter");
+          items.forEach(function (item) { item.el.removeAttribute("filter"); });
+        }
+      }
       if (lastTime !== null) clock += Math.min(time - lastTime, 1000 / 30) * SPEED;
       lastTime = time;
       var openingClock = clock / OPENING_PACE;
@@ -684,7 +701,7 @@
         // The T and Z melt a little while turning into O's, so they flow (the goo filter).
         // From the merge on, the shared filter on the blob takes over.
         var melting = 0.05 * Math.sin(Math.PI * toO);
-        if (melting > 0.001 && now < MERGE) {
+        if (!lite && melting > 0.001 && now < MERGE) {
           item.blur.setAttribute("stdDeviation", (melting * h).toFixed(2));
           item.el.setAttribute("filter", "url(#intro-goo-" + i + ")");
         } else {
@@ -694,7 +711,9 @@
 
       // Shared goo for the merge: a little gloopier in the middle of it, then fading out
       // just before the zoom, when only the smooth O is left
-      if (now >= MERGE && now < GROW) {
+      if (lite) {
+        // (no goo)
+      } else if (now >= MERGE && now < GROW) {
         var gloop = Math.sin(Math.PI * progress(now, MERGE, SETTLE - MERGE));
         var fade = 1 - progress(now, GROW - 300, 300);
         mergeBlur.setAttribute("stdDeviation", ((0.05 + 0.03 * gloop) * h * fade).toFixed(2));

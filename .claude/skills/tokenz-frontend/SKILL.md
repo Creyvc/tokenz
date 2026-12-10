@@ -99,7 +99,8 @@ and `home.js` (not deferred, so it can hide Home's text before the first paint) 
 - Every page loads its scripts and stylesheet with a version tag (`js/home.js?v=20261210`), so
   browsers (Safari above all) fetch fresh copies after a release instead of keeping old ones for
   up to 10 minutes. When a release changes any script or styles.css, change the tag in all five
-  pages to the day's date (one sed over the `?v=` values).
+  pages to the day's date, with -2, -3... for a second or third release that day (one sed over
+  the `?v=` values).
 - `desktop-only.js` (every page, in `<head>`): both its notices are switched off. Phones and tablets
   get the site in its narrow layouts (`DEVICE_CHECK = false`; on, they'd get the "Desktop only"
   notice, the academic notice's terminal window, `.desk-notice`), and a desktop window of any size
