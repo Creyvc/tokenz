@@ -495,17 +495,17 @@
     // From where the FAQ locks to the end of the page, the wheel drags: each turn moves the page
     // DRAG as far as usual while "SCROLL" grows, and DRAG_BARS while the bars fill, so both take
     // a little more effort than the rest of the page
-    var DRAG = 0.4, DRAG_BARS = 0.45;
+    var DRAG = 0.6, DRAG_BARS = 0.65;
     // Through Three Methods' opening (the title rising letter by letter as the white page comes up,
-    // the paragraph lighting up, then the title leaving before the first method) the wheel goes at
-    // half pace, so it plays slowly both ways
+    // the paragraph lighting up, then the title leaving before the first method) the wheel goes a
+    // little slower, so it plays gently both ways
     var DRAG_TITLE = 0.7;
     // And from What We Measure into the FAQ (the white rising over the last measure, the black
-    // page coming up with the questions, until the FAQ locks) at half pace too, so the questions
-    // come in slowly
-    var DRAG_FAQ = 0.5;
-    // And through the dive into the bright hole at the top of Home (video-cursor.js), from the top
-    // until just before Three Methods' title: well under half pace
+    // page coming up with the questions, until the FAQ locks) a little slower too, so the questions
+    // come in gently
+    var DRAG_FAQ = 0.65;
+    // And through the warp jump at the top of Home (video-cursor.js), from the top until just
+    // before Three Methods' title, a little slower
     var DRAG_DIVE = 0.7;
     // How far a wheel turn goes here, for scroll-pace.js (which paces the wheel on every page):
     // 0 while the page holds, DRAG_TITLE through Three Methods' opening, DRAG_FAQ from the end of
