@@ -6782,3 +6782,163 @@ html.home-scroll .measure-title::before {
     display: none;
   }
 }
+
+/* A narrow window or a phone: the bar across the top turns into glass buttons floating over the
+   page, like Apple's: the logo in a round one, the links in a pill (a single row that scrolls
+   sideways if it can't fit), the current page's link a brighter capsule inside it. Frosted
+   white glass: the page shows through, blurred, with a light edge and a soft shadow. The bar
+   itself is clear, so only the buttons take taps. On Home the black first screen runs up under
+   them */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .nav > .logo,
+  .nav > .nav-links {
+    pointer-events: auto;
+  }
+
+  .nav > .logo,
+  .nav > .nav-links {
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.46));
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 1px rgba(0, 0, 0, 0.04),
+      0 6px 20px rgba(0, 0, 0, 0.14);
+  }
+
+  .nav > .logo {
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    margin: 0;
+    border-radius: 50%;
+  }
+
+  .nav > .logo img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .nav > .nav-links {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    min-width: 0;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .nav > .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-links a {
+    flex: none;
+    padding: 8px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    line-height: 20px;
+    white-space: nowrap;
+    color: #3a3a3c;
+  }
+
+  .nav-links .nav-extra a {
+    color: #6e6e73;
+  }
+
+  .nav-links a.active {
+    background: rgba(255, 255, 255, 0.95);
+    color: #16171A;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  }
+
+  /* (How it works is black: its glass is dark too, smoked rather than frosted, with light links
+     and its white logo) */
+  body:has(.content.how) .nav {
+    background: transparent;
+  }
+
+  body:has(.content.how) .nav > .logo,
+  body:has(.content.how) .nav > .nav-links {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: linear-gradient(180deg, rgba(58, 58, 64, 0.6), rgba(28, 28, 32, 0.5));
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18), 0 6px 20px rgba(0, 0, 0, 0.4);
+  }
+
+  body:has(.content.how) .nav-links a,
+  body:has(.content.how) .nav-links a:hover {
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  body:has(.content.how) .nav-links .nav-extra a {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  body:has(.content.how) .nav-links a.active {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  }
+
+  /* (the brighter capsule marks the current page instead of the dot) */
+  .nav-dot {
+    display: none;
+  }
+
+  /* Home: the first screen starts at the very top, under the glass, and fills the window */
+  .content.home.is-bare .home-intro,
+  html.home-scroll .content.home.is-bare .home-intro {
+    margin-top: calc(-1 * var(--bar-h, 66px));
+    height: 100vh;
+    height: 100svh;
+  }
+
+  .content.home.is-bare .home-headline {
+    top: calc(var(--bar-h, 66px) + clamp(28px, 6vh, 56px));
+  }
+
+  /* The cookie banner: frosted glass too, the page showing through it (no drop shadow on it: a
+     filter there would stop the blur seeing the page) */
+  /* (the blur is on the banner itself, cut to its shape; its two layers just tint it) */
+  .consent {
+    filter: none;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  .consent::before {
+    background: rgba(255, 255, 255, 0.55);
+  }
+
+  .consent::after {
+    background: rgba(255, 255, 255, 0.6);
+  }
+
+  .consent a {
+    color: #3a3a3c;
+  }
+
+  .consent-deny {
+    background: rgba(255, 255, 255, 0.7);
+  }
+}

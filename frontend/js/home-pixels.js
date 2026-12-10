@@ -160,15 +160,50 @@
       var el = document.querySelector(sel);
       if (!el) return;
       var r = el.getBoundingClientRect();
-      if (r.width) zones.push({ l: r.left - size, t: r.top - size, r: r.right + size, b: r.bottom + size });
+      // (narrow, the band scrolls with the page, so the boxes are where the text sits on the page)
+      var y = narrowMq.matches ? window.scrollY : 0;
+      if (r.width) zones.push({ l: r.left - size, t: r.top + y - size, r: r.right + size, b: r.bottom + y + size });
     });
     return zones;
+  }
+
+  // In the narrow layout (a phone, or a narrow window) the text is stacked down a tall screen, so
+  // the band takes a shape of its own: between the headline and the sentence, in steps, rising
+  // from left to right like the wide one, so the headline sits in the black above it and the
+  // sentence and buttons in the black below, as on a computer, with no box cut round them. Its
+  // edges are worked out from where the text sits with the page at the top (the band stays put
+  // as the page scrolls)
+  var narrowMq = window.matchMedia("(max-width: 800px), (hover: none) and (pointer: coarse)");
+  function narrowEdges() {
+    var head = document.querySelector(".home-intro:not(.is-copy) .home-headline");
+    var low = [".home-intro:not(.is-copy) .home-lede", ".home-intro:not(.is-copy) .home-actions"];
+    if (!head) return null;
+    var y = window.scrollY;
+    var hb = (head.getBoundingClientRect().bottom + y + 2 * size) / H;
+    var lt = Infinity;
+    low.forEach(function (sel) {
+      var el = document.querySelector(sel);
+      if (el && el.getBoundingClientRect().height) lt = Math.min(lt, el.getBoundingClientRect().top + y);
+    });
+    if (lt === Infinity) lt = H;
+    lt = (lt - 2 * size) / H;
+    if (lt - hb < 0.12) return null;
+    var span = lt - hb, s1 = 0.18 * span, s2 = 0.1 * span;
+    var top = [[0, hb + s1], [0.14, hb + s1], [0.15, hb + 0.6 * s1], [0.3, hb + 0.6 * s1],
+               [0.31, hb + 0.75 * s1], [0.44, hb + 0.75 * s1], [0.45, hb + 0.3 * s1], [0.6, hb + 0.3 * s1],
+               [0.61, hb + 0.45 * s1], [0.76, hb + 0.45 * s1], [0.77, hb], [1, hb]];
+    var bottom = [[0, lt], [0.18, lt], [0.19, lt - 0.5 * s2], [0.36, lt - 0.5 * s2],
+                  [0.37, lt - 0.2 * s2], [0.52, lt - 0.2 * s2], [0.53, lt - s2], [0.7, lt - s2],
+                  [0.71, lt - 0.6 * s2], [0.86, lt - 0.6 * s2], [0.87, lt - 1.4 * s2], [1, lt - 1.4 * s2]];
+    return { top: top, low: bottom };
   }
 
   // which squares are lit: worked out four times a second (the edges move a square at a time)
   var lit = [], litKey = "", bits = [], holes = [];
   function workOut(t) {
     var zones = clearZones();
+    var shape = narrowMq.matches ? narrowEdges() : null;
+    var TOP_NOW = shape ? shape.top : TOP, LOW_NOW = shape ? shape.low : LOW;
     lit = [];
     var clearCell = [];
     for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) {
@@ -179,8 +214,8 @@
       }
       // the square's middle against the two edges, each nudged by a slow wobble of its own
       var mx = (i + 0.5) / cols, my = (j + 0.5) * size;
-      var top = edge(TOP, mx) * H + (noise(i * 0.35 + t * 0.04, 3) - 0.5) * 2 * WOBBLE * size;
-      var low = edge(LOW, mx) * H + (noise(i * 0.35 - t * 0.035, 11) - 0.5) * 2 * WOBBLE * size;
+      var top = edge(TOP_NOW, mx) * H + (noise(i * 0.35 + t * 0.04, 3) - 0.5) * 2 * WOBBLE * size;
+      var low = edge(LOW_NOW, mx) * H + (noise(i * 0.35 - t * 0.035, 11) - 0.5) * 2 * WOBBLE * size;
       var inside = my > top && my < low;
       // ragged: near an edge, a square may flip (a stray out in the black, or a hole in the band),
       // likelier the closer it is; each square rolls again at its own moments, so they change
@@ -255,7 +290,10 @@
     // How far the warp jump has got (video-cursor.js; 0 to 1): the whole band, as one piece, zooms
     // in towards the middle, as if flying in: gently at first, then faster, fading as the stars take
     // over; and the token indexes fade out bit by bit
-    var dive = typeof window.TokenzDive === "number" ? window.TokenzDive : Math.min(1, y / (0.8 * H));
+    // (in the narrow layout there's no dive: the band scrolls away with the page, as one with its text)
+    var narrowNow = narrowMq.matches;
+    var dive = narrowNow ? 0 : typeof window.TokenzDive === "number" ? window.TokenzDive : Math.min(1, y / (0.8 * H));
+    var shift = narrowNow ? -y : 0;
     var zoom = 1 + 5 * dive * dive * (3 - 2 * dive) * dive;
     var inkLeft = Math.max(0, 1 - dive / 0.55);
     var dark = 1 - Math.min(1, Math.max(0, (dive - 0.85) / 0.15));  // the black, once the warp has flashed white
@@ -272,7 +310,7 @@
     g.globalAlpha = dark;
     g.fillStyle = BG; g.fillRect(0, 0, W, H);
     // (the band drawn bigger about the window's middle, where the hole opens)
-    g.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * W / 2 * (1 - zoom), dpr * H / 2 * (1 - zoom));
+    g.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * W / 2 * (1 - zoom), dpr * (H / 2 * (1 - zoom) + shift));
     // the band's squares, as a shape to paint inside (zoomed with the dive, above)
     g.save();
     g.beginPath();
