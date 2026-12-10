@@ -7250,3 +7250,16 @@ html.home-scroll .measure-title::before {
     min-height: 0;
   }
 }
+
+/* Typing on a phone: Safari on an iPhone zooms the page in on any box written smaller than 16px
+   when it's tapped (Protected phrases was 14px, the token budget 15px), and leaves it zoomed. On a
+   touch screen every box to type in is 16px, so the page stays as it is */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+  textarea,
+  select,
+  .wb-phrases-box .wb-phrases,
+  .wb-budget-row .wb-budget {
+    font-size: 16px;
+  }
+}
