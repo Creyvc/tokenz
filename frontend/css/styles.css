@@ -7289,3 +7289,62 @@ html.home-scroll .measure-title::before {
     opacity: 0.22;
   }
 }
+
+/* Home's move into Three Methods on a phone or in a narrow window (home-dive-phone.js), kept
+   smooth under a finger:
+   - the pixel band and the warp are drawn the height of the tallest the window gets, so Safari's
+     bars sliding in and out never stretch or redraw them
+   - the first screen's text slides down out of sight (html.home-dive-out) as a short animation of
+     its own, one piece after another, and back the same way at the top
+   - Three Methods fades in and settles from a little smaller (html.home-next-in) the same way, once
+     the flash has filled the window */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .home-grid,
+  .home-hole.is-phone {
+    bottom: auto;
+    height: 100vh;
+    height: 100lvh;
+  }
+
+  html.home-dive-ph.home-dive-moved .content.home.is-bare .home-intro:not(.is-copy) :is(.home-lede, .home-actions) {
+    transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1), clip-path 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  html.home-dive-ph.home-dive-moved .content.home.is-bare .home-intro:not(.is-copy) .home-headline .mask-rise {
+    transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  html.home-dive-out .content.home.is-bare .home-intro:not(.is-copy) .home-lede,
+  html.home-dive-out .content.home.is-bare .home-intro:not(.is-copy) .home-actions {
+    transform: translateY(100%);
+    clip-path: inset(-20% -5% 100% -5%);
+  }
+
+  html.home-dive-out .content.home.is-bare .home-intro:not(.is-copy) .home-headline .mask-rise {
+    transform: translateY(135%);
+  }
+
+  /* (one after another: the sentence, the headline's two lines, then the buttons) */
+  html.home-dive-out .content.home.is-bare .home-intro:not(.is-copy) .home-headline .mask-line:nth-child(1) .mask-rise {
+    transition-delay: 0.06s;
+  }
+
+  html.home-dive-out .content.home.is-bare .home-intro:not(.is-copy) .home-headline .mask-line:nth-child(2) .mask-rise {
+    transition-delay: 0.12s;
+  }
+
+  html.home-dive-out .content.home.is-bare .home-intro:not(.is-copy) .home-actions {
+    transition-delay: 0.18s;
+  }
+
+  html.home-dive-ph .home-next {
+    transform-origin: 50% 0;
+    transition: opacity 0.55s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html.home-dive-ph:not(.home-next-in) .home-next {
+    opacity: 0;
+    transform: translateY(32px) scale(0.94);
+    transition-duration: 0.2s;
+  }
+}

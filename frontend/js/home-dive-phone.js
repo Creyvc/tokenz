@@ -22,6 +22,11 @@
   document.body.appendChild(hole);
   var g = hole.getContext("2d"), cw = 0, ch = 0, cd = 0, drawn = false;
 
+  // (<html>'s classes are only written when one actually changes: any write, even of the same
+  // value, wakes the watcher at the end, which runs update again, round and round for ever)
+  function setClass(name, want) {
+    if (root.classList.contains(name) !== !!want) root.classList.toggle(name, !!want);
+  }
   var clamp = function (v) { return Math.min(1, Math.max(0, v)); };
   var ease = function (k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
   function layoutTop(el) {
@@ -44,32 +49,6 @@
     if (drawn) window.TokenzWarp.paint(g, W, H, k);
   }
 
-  // The first screen's text slides down out of sight, each piece behind its own bottom edge, one
-  // after another (as on a computer)
-  function maskOut(y, H) {
-    var intro = ".content.home .home-intro:not(.is-copy) ";
-    var pieces = [];
-    var lede = document.querySelector(intro + ".home-lede");
-    if (lede) pieces.push({ el: lede, clip: true });
-    document.querySelectorAll(intro + ".home-headline .mask-rise").forEach(function (el) { pieces.push({ el: el, clip: false }); });
-    var actions = document.querySelector(intro + ".home-actions");
-    if (actions) pieces.push({ el: actions, clip: true });
-    pieces.forEach(function (p, i) {
-      var k = ease(clamp((y - (0.02 + 0.03 * i) * H) / (0.12 * H)));
-      if (k <= 0) {
-        p.el.style.removeProperty("transform"); p.el.style.removeProperty("clip-path"); p.el.style.removeProperty("transition");
-        return;
-      }
-      p.el.style.transition = "none";
-      if (p.clip) {
-        p.el.style.transform = "translateY(" + (k * 100).toFixed(2) + "%)";
-        p.el.style.clipPath = "inset(-20% -5% " + (k * 100).toFixed(2) + "% -5%)";
-      } else {
-        p.el.style.transform = "translateY(" + (k * 135).toFixed(2) + "%)";
-      }
-    });
-  }
-
   // The warp follows the scroll, but never faster than SPEED of the whole jump a second, so a hard
   // flick still lets it play; it stops a moment after the page does
   var SPEED = 0.95, k = 0, target = 0, frame = 0, last = 0;
@@ -87,45 +66,49 @@
     if (k !== target) frame = requestAnimationFrame(tick);
   }
 
-  // Three Methods coming up out of the white: faint and drawn a little smaller about the middle of
-  // the window at first, at full size and fully in as its top reaches the top. It isn't held in
-  // place (that would shake under a finger): it rises with the page, shown only once the flash
-  // has filled the window
+  // The window's height, held steady: on a phone Safari's bars slide in and out as the page scrolls,
+  // changing it; going by it, everything would shift as they do. The tallest it has been at this
+  // width (a new width, a turned phone, starts over)
+  var steadyW = 0, steadyH = 0;
+  function windowH() {
+    if (window.innerWidth !== steadyW) { steadyW = window.innerWidth; steadyH = 0; }
+    steadyH = Math.max(steadyH, window.innerHeight);
+    return steadyH;
+  }
+
+  // Three Methods coming up out of the white: once the flash has filled the window and its top is
+  // on the way up, it fades in and settles from a little smaller (html.home-next-in, styles.css),
+  // played over a moment rather than step by step with the scroll, so it's smooth under a finger
   function place() {
-    var H = window.innerHeight, top = layoutTop(next) - window.scrollY;
+    var H = windowH(), top = layoutTop(next) - window.scrollY;
     var come = top <= 0 ? 1 : top >= H ? 0 : 1 - top / H;
-    var gate = clamp((k - 0.94) / 0.06), fade = clamp(come / 0.4);
-    var shown = gate * fade * fade * (3 - 2 * fade);
-    if (!on() || (shown >= 1 && come >= 1) || come <= 0) {
-      next.style.removeProperty("transform"); next.style.removeProperty("transform-origin");
-      next.style.removeProperty("opacity");
-    } else {
-      var out = 1 - Math.pow(1 - come, 3);
-      next.style.transformOrigin = "50% " + (H / 2 - top).toFixed(1) + "px";
-      next.style.transform = "scale(" + (0.88 + 0.12 * out).toFixed(4) + ")";
-      next.style.opacity = shown.toFixed(3);
-    }
+    setClass("home-next-in", !on() || (k >= 0.94 && come > 0) || top <= 0);
     // the white goes once Three Methods is in, at the top
     hole.style.opacity = come >= 1 && k >= 1 ? "0" : "1";
   }
 
   function update() {
     var active = on();
-    root.classList.toggle("home-dive-ph", active);
+    setClass("home-dive-ph", active);
     if (!active) {
       if (frame) { cancelAnimationFrame(frame); frame = 0; }
       if (k || drawn) { k = target = 0; window.TokenzDive = 0; paint(0); }
-      maskOut(0, 1);
+      setClass("home-dive-out", false);
       place();
       return;
     }
-    var H = window.innerHeight, y = window.scrollY;
-    maskOut(root.classList.contains("intro-play") ? 0 : y, H);
+    var H = windowH(), y = window.scrollY, playing = root.classList.contains("intro-play");
+    // The first screen's text slides down out of sight as soon as the page moves, one piece after
+    // another, and comes back the same way at the top (html.home-dive-out, styles.css: played over a
+    // moment, so it never shivers with the scroll)
+    var out = !playing && y > 0.02 * H;
+    if (out) setClass("home-dive-moved", true);
+    setClass("home-dive-out", out);
     var top = layoutTop(next) - y;
     // (a shorter run than on a computer: Three Methods here rises from the bottom rather than
     // waiting at the top, so it comes up, unseen, behind the warp, and is a quarter of the way up
     // as the flash fills the window)
-    target = root.classList.contains("intro-play") ? 0 : ease(clamp((y - 0.04 * H) / (0.36 * H)));
+    target = playing ? 0 : ease(clamp((y - 0.04 * H) / (0.36 * H)));
     // (already past it, Three Methods at or above the top, after a jump down the page: no warp to
     // play, it's simply over)
     if (top <= 0 && target >= 1 && k < 1) {
@@ -142,13 +125,13 @@
   var bar = document.querySelector("header.nav:not(.nav-copy)");
   var whites = [next, document.querySelector(".home-end")].filter(Boolean);
   function barTone() {
-    if (!bar || !narrow.matches) { root.classList.remove("home-bar-light"); return; }
+    if (!bar || !narrow.matches) { setClass("home-bar-light", false); return; }
     var mid = bar.getBoundingClientRect().height / 2;
     var light = whites.some(function (el) {
       var r = el.getBoundingClientRect();
       return r.top <= mid && r.bottom > mid;
     }) || (on() && k >= 0.76 && hole.style.opacity !== "0");
-    root.classList.toggle("home-bar-light", light);
+    setClass("home-bar-light", light);
   }
 
   window.addEventListener("scroll", function () { update(); barTone(); }, { passive: true });

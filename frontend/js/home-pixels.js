@@ -97,9 +97,17 @@
   var text = document.createElement("canvas"), tg = text.getContext("2d");
   var W = 0, H = 0, dpr = 1, size = 0, cols = 0, rows = 0, gone = [], grainFill = null;
   var across = 0, down = 0, stripH = 0, bumps = 0, speeds = [];
+  // (on a phone Safari's bars slide in and out as the page scrolls, changing the window's height:
+  // in the narrow layout the band keeps one size, the tallest the window gets (styles.css sizes its
+  // canvas to it), and only starts over when the width changes, so it never jumps or reshuffles
+  // under a finger)
+  var sizedW = -1;
   function resize() {
+    var narrowSize = narrowMq.matches;
+    if (narrowSize && sizedW === window.innerWidth && W) return false;
+    sizedW = window.innerWidth;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight;
+    W = window.innerWidth; H = narrowSize ? Math.max(canvas.clientHeight, window.innerHeight) : window.innerHeight;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     size = Math.ceil(W / CELLS_ACROSS);
     cols = Math.ceil(W / size); rows = Math.ceil(H / size);
@@ -366,7 +374,7 @@
     if (still) { if (window.scrollY < H) redrawStill(); return; }
     if (waiting && window.scrollY < H) { waiting = false; requestAnimationFrame(draw); }
   }, { passive: true });
-  window.addEventListener("resize", function () { resize(); litKey = ""; if (still) redrawStill(); });
+  window.addEventListener("resize", function () { if (resize() === false) return; litKey = ""; if (still) redrawStill(); });
   requestAnimationFrame(draw);
 
   // The scroll sign at the bottom of the first screen, on a phone or tablet (on a computer the
