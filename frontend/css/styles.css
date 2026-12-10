@@ -6910,7 +6910,7 @@ html.home-scroll .measure-title::before {
   }
 
   .content.home.is-bare .home-headline {
-    top: calc(var(--bar-h, 66px) + clamp(28px, 6vh, 56px));
+    top: calc(var(--bar-h, 66px) + clamp(10px, 2.5vh, 28px));
   }
 
   /* The cookie banner: frosted glass too, the page showing through it (no drop shadow on it: a
@@ -7200,5 +7200,53 @@ html.home-scroll .measure-title::before {
     background: rgba(255, 255, 255, 0.16);
     color: #ffffff;
     box-shadow: none;
+  }
+}
+
+/* Home on a phone or in a narrow window:
+   - Explore: on a computer a black box that stands out on the violet band; here it sits on the
+     black, so it's a soft see-through white instead, reading as a button beside Compare
+   - the dive (home-dive-phone.js, html.home-dive-ph): Home is taller, and the first screen holds in
+     place (sticky, so the browser keeps it still under a finger) while the warp plays over it;
+     Three Methods then comes up over the white flash */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .content.home.is-bare .home-actions .wb-secondary {
+    border-color: transparent;
+    background: rgba(255, 255, 255, 0.14);
+    color: #F5F5F7;
+  }
+
+  .content.home.is-bare .home-actions .wb-secondary:active {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  html.home-dive-ph .content.home.is-bare {
+    height: 115vh;
+  }
+
+  html.home-dive-ph .content.home.is-bare .home-intro {
+    position: sticky;
+    top: 0;
+  }
+
+  html.home-dive-ph .home-next {
+    z-index: 12;
+  }
+}
+
+/* Home on a phone or in a narrow window, at its ends: the page stops just after the last FAQ
+   question (no tall stretch of empty black), and pulling past the top or the bottom shows black,
+   like the first screen and the FAQ, not the white behind the page */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  html:has(.content.home) {
+    background: #000000;
+  }
+
+  .home-cover {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .faq {
+    min-height: 0;
   }
 }

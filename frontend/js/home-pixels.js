@@ -160,8 +160,9 @@
       var el = document.querySelector(sel);
       if (!el) return;
       var r = el.getBoundingClientRect();
-      // (narrow, the band scrolls with the page, so the boxes are where the text sits on the page)
-      var y = narrowMq.matches ? window.scrollY : 0;
+      // (narrow, the band scrolls with the page, so the boxes are where the text sits on the page;
+      // not with the dive, where the first screen holds)
+      var y = narrowMq.matches && !phoneDive() ? window.scrollY : 0;
       if (r.width) zones.push({ l: r.left - size, t: r.top + y - size, r: r.right + size, b: r.bottom + y + size });
     });
     return zones;
@@ -174,11 +175,14 @@
   // edges are worked out from where the text sits with the page at the top (the band stays put
   // as the page scrolls)
   var narrowMq = window.matchMedia("(max-width: 800px), (hover: none) and (pointer: coarse)");
+  // (with the dive in the narrow layout, home-dive-phone.js, the first screen holds while the band
+  // zooms in and fades, as on a computer)
+  function phoneDive() { return document.documentElement.classList.contains("home-dive-ph"); }
   function narrowEdges() {
     var head = document.querySelector(".home-intro:not(.is-copy) .home-headline");
     var low = [".home-intro:not(.is-copy) .home-lede", ".home-intro:not(.is-copy) .home-actions"];
     if (!head) return null;
-    var y = window.scrollY;
+    var y = phoneDive() ? 0 : window.scrollY;
     var hb = (head.getBoundingClientRect().bottom + y + 2 * size) / H;
     var lt = Infinity;
     low.forEach(function (sel) {
@@ -290,8 +294,9 @@
     // How far the warp jump has got (video-cursor.js; 0 to 1): the whole band, as one piece, zooms
     // in towards the middle, as if flying in: gently at first, then faster, fading as the stars take
     // over; and the token indexes fade out bit by bit
-    // (in the narrow layout there's no dive: the band scrolls away with the page, as one with its text)
-    var narrowNow = narrowMq.matches;
+    // (in the narrow layout without the dive, reduced motion, the band scrolls away with the page,
+    // as one with its text)
+    var narrowNow = narrowMq.matches && !phoneDive();
     var dive = narrowNow ? 0 : typeof window.TokenzDive === "number" ? window.TokenzDive : Math.min(1, y / (0.8 * H));
     var shift = narrowNow ? -y : 0;
     var zoom = 1 + 5 * dive * dive * (3 - 2 * dive) * dive;

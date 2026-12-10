@@ -108,8 +108,11 @@ and `home.js` (not deferred, so it can hide Home's text before the first paint) 
   `@media (max-width: 800px), (hover: none) and (pointer: coarse)` (and the 900/700/600px steps the
   same way), a bar across the top instead of the sidebar, one column. The desktop-only blocks are
   `(min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine)`, matched by
-  `wide` in home.js and video-cursor.js (Home's dive and scroll effects run only there; narrow, the
-  first screen fills the window under the bar, `--bar-h`, and simply scrolls away). Screenshots at a size other than the screen's need the screen
+  `wide` in home.js and video-cursor.js (Home's scroll effects and the cursor/tile run only there).
+  Narrow, the first screen fills the window under the bar (`--bar-h`), and Home's warp dive into
+  Three Methods is home-dive-phone.js instead (`html.home-dive-ph`: a taller Home, the first screen
+  sticky, Three Methods rising out of the white rather than held in place by script, which shakes
+  under a finger). Both draw the warp with home-warp.js (`TokenzWarp.paint`), loaded before them. Screenshots at a size other than the screen's need the screen
   faked too (the test browser makes the screen the window's size).
 - `scroll-pace.js`: paces the wheel. Every mouse-wheel click scrolls the same 12% of the window on
   any mouse or system; trackpad steps pass as they are. Pages slow it with `TokenzScrollPace()`.
