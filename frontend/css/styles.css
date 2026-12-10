@@ -7014,14 +7014,17 @@ html.home-scroll .measure-title::before {
     align-items: center;
     justify-content: center;
     min-height: 0;
-    padding: var(--bar-h, 66px) 20px env(safe-area-inset-bottom, 0px);
+    padding: calc(var(--bar-h, 66px) + 8px) 24px calc(24px + env(safe-area-inset-bottom, 0px));
     touch-action: manipulation;
   }
 
+  /* (as big as fits: the three balls, one above another, fill the height between the bar and the
+     bottom, the name beside each fits the width, and a clear margin stays round the group) */
   .orbs-team {
+    --orb: min(38vw, calc((100svh - var(--bar-h, 66px) - 64px) / 3.2), 180px);
     width: auto;
     grid-template-columns: auto;
-    gap: 4px;
+    gap: clamp(4px, 1.5svh, 14px);
     margin: 0;
     padding: 0;
     border: none;
@@ -7029,18 +7032,18 @@ html.home-scroll .measure-title::before {
 
   .orbs-team li {
     display: grid;
-    grid-template-columns: 104px auto;
+    grid-template-columns: var(--orb) auto;
     grid-template-rows: 1fr 1fr;
     align-items: center;
-    column-gap: 12px;
-    row-gap: 6px;
+    column-gap: clamp(14px, 4vw, 22px);
+    row-gap: 8px;
     padding: 0;
     border: none;
   }
 
   .orb-spot {
     grid-row: 1 / 3;
-    width: 104px;
+    width: var(--orb);
   }
 
   .orb-name,
@@ -7050,7 +7053,7 @@ html.home-scroll .measure-title::before {
 
   .orb-name {
     align-self: end;
-    font-size: 14px;
+    font-size: clamp(16px, 4.6vw, 21px);
     font-weight: 600;
     letter-spacing: -0.01em;
     text-transform: none;
@@ -7060,12 +7063,12 @@ html.home-scroll .measure-title::before {
 
   .team-links {
     align-self: start;
-    gap: 12px;
+    gap: 14px;
   }
 
   .team-in svg {
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
   }
 
   .team-in path:first-child {
