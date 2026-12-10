@@ -5498,7 +5498,7 @@ body:has(.content.how) .tz-bar {
 
 .orb-name {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #E9E8E5;   /* shows as #16171A */
@@ -7054,7 +7054,7 @@ html.home-scroll .measure-title::before {
   .orb-name {
     align-self: end;
     font-size: clamp(16px, 4.6vw, 21px);
-    font-weight: 600;
+    font-weight: 400;
     letter-spacing: -0.01em;
     text-transform: none;
     text-align: left;
@@ -7105,9 +7105,10 @@ html.home-scroll .measure-title::before {
     inset: 10px;
     z-index: -1;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.58);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    backdrop-filter: blur(22px) saturate(180%);
+    /* (clear glass: the page behind shows through, softly blurred, and can be made out) */
+    background: rgba(255, 255, 255, 0.3);
+    -webkit-backdrop-filter: blur(7px) saturate(170%);
+    backdrop-filter: blur(7px) saturate(170%);
     box-shadow: 0 12px 32px -8px rgba(17, 17, 26, 0.18), 0 2px 10px rgba(17, 17, 26, 0.05);
     pointer-events: none;
   }
@@ -7155,7 +7156,7 @@ html.home-scroll .measure-title::before {
 
   /* (How it works: the same, in dark smoked glass) */
   body:has(.content.how) .nav::before {
-    background: rgba(28, 28, 32, 0.64);
+    background: rgba(28, 28, 32, 0.36);
     box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
   }
 
@@ -7170,7 +7171,7 @@ html.home-scroll .measure-title::before {
    and the white logo file (its diamond stays violet) */
 @media (max-width: 800px), (hover: none) and (pointer: coarse) {
   body:has(.content.home) .nav::before {
-    background: rgba(28, 28, 32, 0.64);
+    background: rgba(28, 28, 32, 0.36);
     box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.45);
   }
 
@@ -7248,5 +7249,34 @@ html.home-scroll .measure-title::before {
   .wb-phrases-box .wb-phrases,
   .wb-budget-row .wb-budget {
     font-size: 16px;
+  }
+}
+
+/* Home's glass bar over the white sections (home-dive-phone.js sets home-bar-light): white glass
+   with dark links and the black logo, as on the other pages; it eases between the two tones */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .nav::before,
+  .nav-links a {
+    transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  html.home-bar-light body:has(.content.home) .nav::before {
+    background: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 12px 32px -8px rgba(17, 17, 26, 0.18), 0 2px 10px rgba(17, 17, 26, 0.05);
+  }
+
+  html.home-bar-light body:has(.content.home) .nav > .logo img {
+    content: url("../assets/images/logo-mark.svg");
+  }
+
+  html.home-bar-light body:has(.content.home) .nav-links a,
+  html.home-bar-light body:has(.content.home) .nav-links a:hover {
+    color: #3a3a3c;
+  }
+
+  html.home-bar-light body:has(.content.home) .nav-links a.active {
+    background: rgba(255, 255, 255, 0.9);
+    color: #16171A;
+    box-shadow: 0 3px 12px rgba(17, 17, 26, 0.1);
   }
 }

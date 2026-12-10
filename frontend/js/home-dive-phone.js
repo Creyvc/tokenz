@@ -83,6 +83,7 @@
     window.TokenzDive = k;
     paint(k);
     place();
+    barTone();
     if (k !== target) frame = requestAnimationFrame(tick);
   }
 
@@ -135,9 +136,25 @@
     place();
   }
 
-  window.addEventListener("scroll", update, { passive: true });
-  window.addEventListener("resize", update);
+  // The glass bar at the top is clear, so on Home it takes the tone of what's behind it: dark glass
+  // with light links over the black (the first screen, the FAQ), white glass with dark links over
+  // the white (Three Methods, What We Measure, the warp's white flash). styles.css, home-bar-light
+  var bar = document.querySelector("header.nav:not(.nav-copy)");
+  var whites = [next, document.querySelector(".home-end")].filter(Boolean);
+  function barTone() {
+    if (!bar || !narrow.matches) { root.classList.remove("home-bar-light"); return; }
+    var mid = bar.getBoundingClientRect().height / 2;
+    var light = whites.some(function (el) {
+      var r = el.getBoundingClientRect();
+      return r.top <= mid && r.bottom > mid;
+    }) || (on() && k >= 0.76 && hole.style.opacity !== "0");
+    root.classList.toggle("home-bar-light", light);
+  }
+
+  window.addEventListener("scroll", function () { update(); barTone(); }, { passive: true });
+  window.addEventListener("resize", function () { update(); barTone(); });
   if (narrow.addEventListener) { narrow.addEventListener("change", update); still.addEventListener("change", update); }
   new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ["class"] });
   update();
+  barTone();
 })();
