@@ -120,8 +120,12 @@
     hole.style.opacity = covered >= 1 && emK >= 1 ? "0" : "1";
     if (k <= 0) return;
     var cx = W / 2, cy = H / 2, reach = Math.hypot(W, H) / 2;
-    // the dark deepens as it speeds up
-    g.fillStyle = "rgba(6, 6, 10, " + (0.78 * smooth(k / 0.6)).toFixed(3) + ")";
+    // the dark deepens as it speeds up, most at the window's edges (a tunnel's depth)
+    var veil = smooth(k / 0.5);
+    var dim = g.createRadialGradient(cx, cy, 0, cx, cy, reach);
+    dim.addColorStop(0, "rgba(6, 6, 10, " + (0.45 * veil).toFixed(3) + ")");
+    dim.addColorStop(1, "rgba(6, 6, 10, " + (0.9 * veil).toFixed(3) + ")");
+    g.fillStyle = dim;
     g.fillRect(0, 0, W, H);
     // how far it has travelled: slow at first, then faster and faster
     var travel = 2.4 * Math.pow(k, 1.6);
@@ -140,12 +144,20 @@
       if (fade <= 0.01) continue;
       var ca = Math.cos(st.a), sa = Math.sin(st.a);
       var x1 = cx + ca * r1, y1 = cy + sa * r1, x2 = cx + ca * r2, y2 = cy + sa * r2;
-      g.strokeStyle = "rgba(139,127,242," + (0.35 * fade).toFixed(3) + ")";
+      // a soft violet trail the whole length, then the core in three pieces, faint at the tail and
+      // brightest at the head, so each streak reads as motion rather than a drawn line
+      g.strokeStyle = "rgba(139,127,242," + (0.3 * fade).toFixed(3) + ")";
       g.lineWidth = 1 + 3 * q * k;
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
-      g.strokeStyle = "rgba(" + STAR_RGB[st.c] + "," + fade.toFixed(3) + ")";
       g.lineWidth = 0.6 + 1.6 * q;
-      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+      for (var piece = 0; piece < 3; piece++) {
+        var f0 = piece / 3, f1 = (piece + 1) / 3;
+        g.strokeStyle = "rgba(" + STAR_RGB[st.c] + "," + (fade * (0.25 + 0.375 * piece)).toFixed(3) + ")";
+        g.beginPath();
+        g.moveTo(x1 + (x2 - x1) * f0, y1 + (y2 - y1) * f0);
+        g.lineTo(x1 + (x2 - x1) * f1, y1 + (y2 - y1) * f1);
+        g.stroke();
+      }
     }
     // the tunnel: squares, turned a little more each, rushing past from the middle
     var RINGS = 7, turn = 0.6 * k;
@@ -177,11 +189,24 @@
     glow.addColorStop(1, "rgba(139,127,242,0)");
     g.fillStyle = glow;
     g.fillRect(0, 0, W, H);
-    // and the flash: the whole window turns white by the time Three Methods starts to come out
-    // (it waits for 0.94 of the way)
-    var flash = smooth((k - 0.76) / 0.17);
-    if (flash > 0) {
-      g.fillStyle = "rgba(255,255,255," + flash.toFixed(3) + ")";
+    // and the flash: the light swells out from the middle past every corner, a solid white that
+    // spreads (never a grey fade over the dark), whole by the time Three Methods starts to come out
+    // (it waits for 0.94 of the way); a last even lift makes sure no corner is left
+    var bloom = smooth((k - 0.58) / 0.34);
+    if (bloom > 0) {
+      // (a wide, soft edge, so it reads as light spreading rather than a disc growing)
+      var RB = reach * 1.9 * bloom;
+      var white = g.createRadialGradient(cx, cy, 0, cx, cy, RB);
+      white.addColorStop(0, "rgba(255,255,255,1)");
+      white.addColorStop(0.45, "rgba(255,255,255,1)");
+      white.addColorStop(0.72, "rgba(242,240,255,0.75)");
+      white.addColorStop(1, "rgba(236,234,254,0)");
+      g.fillStyle = white;
+      g.fillRect(0, 0, W, H);
+    }
+    var lift = smooth((k - 0.86) / 0.07);
+    if (lift > 0) {
+      g.fillStyle = "rgba(255,255,255," + lift.toFixed(3) + ")";
       g.fillRect(0, 0, W, H);
     }
   }

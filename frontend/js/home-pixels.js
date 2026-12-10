@@ -252,13 +252,17 @@
     if (lastNow !== null && !diving) bandMs += Math.min(now - lastNow, 100);
     lastNow = now;
     var t = still ? 0 : Math.floor(bandMs / 250) * 0.25;        // four steps a second
-    // How far the dive into the bright hole has got (video-cursor.js; 0 to 1): the whole band, as one
-    // piece, zooms in towards it, as if flying in: gently at first, then faster, until it has
-    // passed the window's edges as the hole fills it; and the token indexes fade out bit by bit
+    // How far the warp jump has got (video-cursor.js; 0 to 1): the whole band, as one piece, zooms
+    // in towards the middle, as if flying in: gently at first, then faster, fading as the stars take
+    // over; and the token indexes fade out bit by bit
     var dive = typeof window.TokenzDive === "number" ? window.TokenzDive : Math.min(1, y / (0.8 * H));
     var zoom = 1 + 5 * dive * dive * (3 - 2 * dive) * dive;
     var inkLeft = Math.max(0, 1 - dive / 0.55);
-    var dark = 1 - Math.min(1, Math.max(0, (dive - 0.85) / 0.15));  // the black, once the hole is all but full
+    var dark = 1 - Math.min(1, Math.max(0, (dive - 0.85) / 0.15));  // the black, once the warp has flashed white
+    // (the band itself fades as the warp gets going, so the stars stream out over clean black, not
+    // over a greyed band: it's gone by the time the light is big)
+    var bandK = Math.min(1, Math.max(0, (dive - 0.18) / 0.5));
+    var bandLeft = 1 - bandK * bandK * (3 - 2 * bandK);
     // (the band's edges hold still while diving, so it zooms as one steady shape)
     if (litKey !== t + "|" + W) { litKey = t + "|" + W; workOut(t); }
     drawText(still ? 0 : Math.floor(now / 100), secs);
@@ -277,6 +281,7 @@
     }
     for (var b = 0; b < bits.length; b++) g.rect(bits[b][1], bits[b][2], bits[b][3], bits[b][3]);
     g.clip();
+    g.globalAlpha = dark * bandLeft;
     // the glow, its slope swaying slowly, and a soft light wandering over it
     var sway = Math.sin(secs * 0.11) * 0.35, lift = Math.sin(secs * 0.07) * 0.08;
     var glow = g.createLinearGradient(W * (0.5 - sway), H * (lift - 0.05), W * (0.5 + sway), H * (1.05 + lift));
@@ -289,7 +294,7 @@
     g.fillStyle = grainFill; g.fillRect(0, 0, W, H);
     // the token indexes, each column slid up or down by its own pace, wrapping round (fading out
     // as the dive begins)
-    g.globalAlpha = dark * inkLeft;
+    g.globalAlpha = dark * bandLeft * inkLeft;
     for (var c = 0; inkLeft > 0 && c < across; c++) {
       var shift = ((-secs * speeds[c]) % stripH + stripH) % stripH;
       var sx = c * CH_W * dpr, sw = CH_W * dpr;
