@@ -96,10 +96,10 @@ Every page's `<head>` loads, in this order:
 `index.html` also loads `intro.js`, straight after `reload.js`, then `grainient.js` (deferred)
 and `home.js` (not deferred, so it can hide Home's text before the first paint) after `modal.js`.
 
-- `desktop-only.js` (every page, in `<head>`): a phone or tablet (a touch screen without a mouse, or a
-  screen under 900px) gets the "Desktop only" notice, the academic notice's terminal window
-  (`.desk-notice`). A desktop window of any size shows the site (the "Full window only" notice for
-  a shrunk window is switched off: `WINDOW_CHECK = false`). A desktop window made narrow gets the narrow layouts:
+- `desktop-only.js` (every page, in `<head>`): both its notices are switched off. Phones and tablets
+  get the site in its narrow layouts (`DEVICE_CHECK = false`; on, they'd get the "Desktop only"
+  notice, the academic notice's terminal window, `.desk-notice`), and a desktop window of any size
+  shows it (`WINDOW_CHECK = false`, the "Full window only" notice). A desktop window made narrow gets the narrow layouts:
   `@media (max-width: 800px), (hover: none) and (pointer: coarse)` (and the 900/700/600px steps the
   same way), a bar across the top instead of the sidebar, one column. The desktop-only blocks are
   `(min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine)`, matched by

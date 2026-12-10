@@ -1,5 +1,7 @@
-// Tokenz is made for desktop computers. A page can't stop being opened on a phone, so on a phone or
-// tablet the site is covered by a notice, in the academic notice's
+// (Both notices are switched off now: phones and tablets get the site in its narrow layouts, and
+// a desktop window of any size shows it. DEVICE_CHECK and WINDOW_CHECK bring them back.)
+// Tokenz was made for desktop computers. A page can't stop being opened on a phone, so on a phone or
+// tablet the site was covered by a notice, in the academic notice's
 // terminal-style window on its white cover (intro-warning-* and .desk-notice in styles.css),
 // blinking in piece by piece the same way, without a tick box or Continue. Nothing underneath
 // changes underneath. A desktop window of any size shows the site (the "Full window only" notice for a
@@ -15,6 +17,9 @@
   // with its screen scaled up (150% is common) reports a "screen" of only about 900-1000px
   var MIN_SCREEN = 900;
   var WIDE = 0.85, TALL = 0.8, WINDOW_CHECK = false;
+  // (off: phones and tablets get the site too, in its narrow layouts, styles.css. Turn back on to
+  // bring the "Desktop only" notice back)
+  var DEVICE_CHECK = false;
   var root = document.documentElement;
   var notice = null, card = null, state = "";
   var MARK = '<svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><path d="M6 14 H15 L25 32 L15 50 H6 L16 32 Z"/>' +
@@ -38,7 +43,7 @@
 
   function check() {
     var screenWide = Math.max(screen.width, screen.availWidth || 0);
-    if (touchOnly() || screenWide < MIN_SCREEN) return "device";
+    if (DEVICE_CHECK && (touchOnly() || screenWide < MIN_SCREEN)) return "device";
     if (!WINDOW_CHECK) return "";
     var outerW = window.outerWidth || window.innerWidth, outerH = window.outerHeight || window.innerHeight;
     var availW = screen.availWidth || screen.width, availH = screen.availHeight || screen.height;
