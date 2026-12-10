@@ -259,10 +259,6 @@
   numbers.box.append(wrap);
   box.append(numbers.box);
 
-  if (results.some(function (r) { return r.status === "unchanged"; })) {
-    box.append(make("p", "wb-help", "“Original kept” is a valid outcome: no shorter version passed the checks, so it saves 0 tokens."));
-  }
-
   // The texts themselves, for checking
 
   var details = make("details", "wb-details");
