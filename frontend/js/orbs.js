@@ -267,13 +267,22 @@
 
   // The canvas is the window; the balls follow their squares (each frame, so scrolling on a phone
   // carries them along)
-  var dpr = 1, orbs = new Float32Array(9);
+  // (sized from the canvas's own box, not the window's: on an iPhone the toolbars slide in and out,
+  // and a canvas sized from one while shown at the other is stretched, its balls tall and off
+  // their places. Checked each frame, so it follows them)
+  var dpr = 1, orbs = new Float32Array(9), boxW = 0, boxH = 0, boxTop = 0;
   function layout() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
-    canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+    boxW = canvas.clientWidth || window.innerWidth;
+    boxH = canvas.clientHeight || window.innerHeight;
+    canvas.width = Math.max(1, Math.round(boxW * dpr));
+    canvas.height = Math.max(1, Math.round(boxH * dpr));
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u.res, canvas.width, canvas.height);
+  }
+  function fitted() {
+    if (canvas.clientWidth !== boxW || canvas.clientHeight !== boxH) layout();
+    boxTop = canvas.getBoundingClientRect().top;
   }
   var centres = [{}, {}, {}];
   // Each ball's place (the middle of its square) and size, read every frame, so scrolling on a
@@ -284,7 +293,7 @@
       var r = spot.getBoundingClientRect();
       var c = centres[i] = { x: r.left + r.width / 2, y: r.top + r.height / 2, R: r.width * SIZE };
       orbs[i * 3] = c.x * dpr;
-      orbs[i * 3 + 1] = canvas.height - c.y * dpr;
+      orbs[i * 3 + 1] = canvas.height - (c.y - boxTop) * dpr;
       orbs[i * 3 + 2] = c.R * dpr;
     });
     gl.uniform3fv(u.orb, orbs);
@@ -441,6 +450,7 @@
   var start = performance.now(), running = false, visible = true, lastVoice = 0;
   function draw(now) {
     var t = still ? 12 : (now - start) / 1000 * SPEED;
+    fitted();
     place();
     var busy = still ? false : breakApart(now);
     if (still) gl.uniform1fv(u.burst, burst);
