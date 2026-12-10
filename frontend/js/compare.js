@@ -80,19 +80,29 @@
   state.aiModels = state.aiModels.filter(function (key) { return AI_LABELS[key]; });
 
   // "How much to keep": the bar slider (wake-slider.js), in the site's near-black and grey
-  var slider = window.WakeSlider(find("budget-slider"), {
+  // On a phone the track is short and a finger moves slowly across it, so the wave there is
+  // livelier: it rises sooner and higher (up to 90% of the bars' height) over about 8 bars each
+  // side, so the curve under the finger is easy to see
+  var touchy = window.matchMedia("(max-width: 800px), (hover: none) and (pointer: coarse)").matches;
+  var budgetSlider = find("budget-slider");
+  var slider = window.WakeSlider(budgetSlider, {
     min: 1, max: 100, value: 50, step: 1, bars: 32, barWidth: 6, height: 44, restHeight: 10, gap: 4,
     // (a soft, low wave: about 11 bars each side of the handle, and however fast the drag it rises
     // to at most 45% of the bars' height, so it never curves too much; it settles gently)
-    fillColor: "#16171A", trackColor: "#E5E4DF", sensitivity: 1.3, reach: 11, skew: 0.45,
-    glide: 0.42, smoothing: 150, maxLift: 0.45, ariaLabel: "Token budget", disabled: true,
+    fillColor: "#16171A", trackColor: "#E5E4DF", sensitivity: touchy ? 2.6 : 1.3, reach: touchy ? 8 : 11, skew: 0.45,
+    glide: 0.42, smoothing: 150, maxLift: touchy ? 0.9 : 0.45, ariaLabel: "Token budget", disabled: true,
     // More bars on a wider screen: the "least" mark is placed by bar, so it moves with them
     onLayout: function () { render(); },
     onChange: function (value) {
       state.budget = value;
       state.budgetTouched = true;
       save();
+      // (the slider stays put under the finger: if anything above it changes height as the budget
+      // changes, the page is moved by the same amount, so nothing jumps up or down while dragging)
+      var before = budgetSlider.getBoundingClientRect().top;
       render();
+      var moved = budgetSlider.getBoundingClientRect().top - before;
+      if (moved) window.scrollBy(0, moved);
       autoRun();
     }
   });
@@ -599,7 +609,11 @@
     // (beside Run, briefly; the notes themselves are further down)
     var quiet = !reason || reason === NO_PROMPT || reason === "Checking the engine…" || running;
     var firstIssue = reason === "Fix the points above first." ? tfidfIssues().filter(function (issue) { return issue.indexOf(NOTHING_TO_CUT) !== 0; })[0] : null;
-    el.runWhy.textContent = quiet ? "" : firstIssue ? firstIssue.split(/(?<=\.)\s/)[0] : reason;
+    // (short: the full reason, with its fix buttons, is in the notes under the slider)
+    var least = plan && plan.minimum_required_tokens;
+    el.runWhy.textContent = quiet ? "" : !firstIssue ? reason :
+      firstIssue.indexOf(BELOW_LEAST) === 0 ? "Budget too low: at least " + least + " tokens must stay." :
+      firstIssue.split(/(?<=\.)\s/)[0];
     el.clear.hidden = !state.text;
     el.shortcut.textContent = reason || running ? "" : (MAC ? "⌘" : "Ctrl") + " + Enter also runs it";
     renderHistory();

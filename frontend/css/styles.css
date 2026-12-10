@@ -7389,3 +7389,56 @@ html.home-scroll .measure-title::before {
     pointer-events: none;
   }
 }
+
+/* Compare's prompt footer on a phone or in a narrow window: the token count on the left and
+   Clear and Run on the right, on one line; why Run can't be pressed yet goes on its own line under
+   them, the width of the card, instead of a tall narrow column squeezed in between. Run, when it
+   can't be pressed, is a plain light grey with grey writing rather than a faded black */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .wb-card-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "count links" "why why";
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 0;
+    padding: 12px 16px;
+  }
+
+  .wb-count {
+    grid-area: count;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 500;
+    color: #3a3a3c;
+  }
+
+  .wb-foot-links {
+    grid-area: links;
+    gap: 16px;
+  }
+
+  .wb-foot-why {
+    grid-area: why;
+    margin: 10px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid #EFEEEA;
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: left;
+    color: #5c5c5c;
+  }
+
+  .wb-send {
+    height: 44px;
+    padding: 0 16px 0 18px;
+    font-size: 15px;
+  }
+
+  .wb-send:disabled {
+    opacity: 1;
+    background: #E5E4DF;
+    color: #8a8a8a;
+  }
+
+}
