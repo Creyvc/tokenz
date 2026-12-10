@@ -7363,3 +7363,29 @@ html.home-scroll .measure-title::before {
     transition-duration: 0.2s;
   }
 }
+
+/* Safari on an iPhone (26 and later) lets the page show through its floating bottom bar, unless
+   it finds a pinned (fixed or sticky) box the size of the screen at the bottom edge: then it paints
+   a solid strip under the bar instead. Home's first screen (held in place, with the warp's canvas
+   over it) and About's team are such boxes. This empty layer, not pinned, lies over the lower half
+   of the first screen and the next half screen down: Safari's look at the bottom edge lands on it, finds nothing pinned, and
+   leaves the bar see-through. It has no look and lets every tap through (under the glass bar) */
+.see-through {
+  display: none;
+}
+
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .see-through {
+    display: block;
+    position: absolute;
+    top: 50vh;
+    top: 50svh;
+    left: 0;
+    width: 100%;
+    /* (down to half a screen past the bottom, so it's still there through the warp) */
+    height: 100vh;
+    height: 100lvh;
+    z-index: 13;
+    pointer-events: none;
+  }
+}
