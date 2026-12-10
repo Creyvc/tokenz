@@ -41,34 +41,43 @@
     return strip;
   }
 
-  // A number that rolls in like a slot machine: each digit is a reel that spins through digits
-  // and stops on its own, the next a little later, with a small bounce (styles.css, .rs-slot).
-  // The real number is there as text for screen readers; with reduced motion it just shows
+  // A number that counts up to its value: it fades in from a little below and counts from 0,
+  // quickly at first and slowing smoothly into the real number (the same easing as the bars, so a
+  // bar's number lands as its bar does). Its width is held at the final number's from the start,
+  // so nothing beside it shifts while the digits change. The real number is there as text for
+  // screen readers; with reduced motion it just shows
   var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var slotCount = 0;
-  function slot(node, text) {
+  var WAIT = document.documentElement.classList.contains("wb-arrive") ? 1700 : 150;
+  var countCount = 0;
+  function easeOut(t) { return 1 - Math.pow(1 - t, 5); }
+  // slot(node, "37.5%") or slot(node, "228", { delay: ms after the page's wait, duration: ms })
+  function slot(node, text, timing) {
     node.textContent = "";
-    if (still) { node.textContent = text; return node; }
+    var parts = /^(\d+(?:\.(\d+))?)(.*)$/.exec(text);
+    if (still || !parts) { node.textContent = text; return node; }
+    var end = parseFloat(parts[1]), places = parts[2] ? parts[2].length : 0, unit = parts[3];
+    var delay = WAIT + (timing && timing.delay != null ? timing.delay : countCount * 120);
+    var duration = timing && timing.duration || 1600;
+    countCount++;
     var real = make("span", "rs-sr", text);
-    var shown = make("span", "rs-slot-row");
+    var shown = make("span", "rs-count", text);
     shown.setAttribute("aria-hidden", "true");
-    var reel = 0, first = slotCount++;
-    text.split("").forEach(function (ch) {
-      if (!/\d/.test(ch)) { shown.append(make("span", "rs-slot-char", ch)); return; }
-      var cell = make("span", "rs-slot");
-      var strip = make("span", "rs-slot-strip");
-      // a couple of turns of random digits, then the real one
-      var spins = 14 + reel * 4;
-      for (var k = 0; k < spins; k++) strip.append(make("span", null, String(Math.floor(Math.random() * 10))));
-      strip.append(make("span", null, ch));
-      strip.style.setProperty("--cells", spins);
-      strip.style.setProperty("--reel", reel);
-      strip.style.setProperty("--slot", first);
-      cell.append(strip);
-      shown.append(cell);
-      reel++;
-    });
+    shown.style.setProperty("--count-delay", delay + "ms");
     node.append(real, shown);
+    function show(k) { shown.textContent = (end * k).toFixed(places) + unit; }
+    // (once it's on the page: the final number's width held, then 0 shown until it starts)
+    requestAnimationFrame(function () {
+      shown.style.minWidth = shown.getBoundingClientRect().width + "px";
+      show(0);
+      var start = performance.now() + delay;
+      function step(now) {
+        var t = Math.min(1, Math.max(0, (now - start) / duration));
+        show(easeOut(t));
+        if (t < 1) requestAnimationFrame(step);
+        else shown.textContent = text;
+      }
+      requestAnimationFrame(step);
+    });
     return node;
   }
 
@@ -214,7 +223,7 @@
       fill.style.width = (100 * bar.tokens / top) + "%";
       fill.style.setProperty("--bar", bars.indexOf(bar));  // its turn to slide in (styles.css)
       track.append(fill);
-      row.append(make("span", "rs-bar-label", bar.label), track, slot(make("span", "rs-bar-value"), String(bar.tokens)));
+      row.append(make("span", "rs-bar-label", bar.label), track, slot(make("span", "rs-bar-value"), String(bar.tokens), { delay: bars.indexOf(bar) * 300, duration: 2800 }));
       row.addEventListener("pointerenter", function (event) { showTip(bar, event.clientX, event.clientY); });
       row.addEventListener("pointermove", function (event) { placeTip(event.clientX, event.clientY); });
       row.addEventListener("pointerleave", hideTip);

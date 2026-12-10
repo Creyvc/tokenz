@@ -49,9 +49,9 @@
     if (drawn) window.TokenzWarp.paint(g, W, H, k);
   }
 
-  // The warp follows the scroll, but never faster than SPEED of the whole jump a second, so a hard
+  // The warp follows the scroll, but never faster than SPEED of the whole jump a second (about 1.25s for all of it), so a hard
   // flick still lets it play; it stops a moment after the page does
-  var SPEED = 0.95, k = 0, target = 0, frame = 0, last = 0;
+  var SPEED = 0.8, k = 0, target = 0, frame = 0, last = 0;
   function tick(now) {
     frame = 0;
     var dt = Math.min(now - (last || now), 50) / 1000;
@@ -134,6 +134,40 @@
     setClass("home-bar-light", light);
   }
 
+  // On a touch screen the page never comes to rest part-way through the warp: once the finger is
+  // off and the page has stopped between the first screen and Three Methods, it glides on to Three
+  // Methods if it was going down, back to the top if it was going up. (A hard flick down stops at
+  // Three Methods by itself: styles.css, scroll-snap-stop)
+  var touchScreen = window.matchMedia("(hover: none) and (pointer: coarse)");
+  // (which way it went is from where the finger first touched: the browser may nudge the page back a
+  // little by itself after the finger lifts, which isn't the way the hand was going)
+  var lastY = window.scrollY, dir = 0, fingers = 0, settleTimer = 0, fromY = null;
+  function settle() {
+    settleTimer = 0;
+    if (fingers || !on() || !touchScreen.matches || root.classList.contains("intro-play")) return;
+    var y = window.scrollY, stop = layoutTop(next);
+    var way = fromY != null && Math.abs(y - fromY) > 2 ? (y > fromY ? 1 : -1) : dir;
+    if (y <= 1 || y >= stop - 1) return;
+    window.scrollTo({ top: way < 0 ? 0 : stop, behavior: "smooth" });
+  }
+  function settleSoon() {
+    clearTimeout(settleTimer);
+    settleTimer = fingers ? 0 : setTimeout(settle, 160);
+  }
+  window.addEventListener("scroll", function () {
+    var y = window.scrollY;
+    if (y !== lastY) dir = y > lastY ? 1 : -1;
+    lastY = y;
+    settleSoon();
+  }, { passive: true });
+  ["touchstart", "touchend", "touchcancel"].forEach(function (type) {
+    window.addEventListener(type, function (e) {
+      if (type === "touchstart" && !fingers) fromY = window.scrollY;
+      fingers = e.touches.length;
+      settleSoon();
+    }, { passive: true });
+  });
+
   window.addEventListener("scroll", function () { update(); barTone(); }, { passive: true });
   window.addEventListener("resize", function () { update(); barTone(); });
   if (narrow.addEventListener) { narrow.addEventListener("change", update); still.addEventListener("change", update); }
@@ -157,4 +191,40 @@
   window.addEventListener("resize", measure);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { w = 0; measure(); });
   measure();
+})();
+
+// The FAQ on a phone or in a narrow window: with no pointer to hover, the question nearest the
+// middle of the screen (below the glass bar) is the one lit, its violet sweeping in as it reaches
+// the middle and back out as it leaves (html .qa-item.is-lit, styles.css)
+(function () {
+  var items = [].slice.call(document.querySelectorAll(".home-cover .qa-item"));
+  if (!items.length) return;
+  var narrow = window.matchMedia("(max-width: 800px), (hover: none) and (pointer: coarse)");
+  var bar = document.querySelector("header.nav:not(.nav-copy)");
+  var lit = null, queued = false;
+  function pick() {
+    queued = false;
+    var best = null;
+    if (narrow.matches) {
+      var top = bar ? bar.getBoundingClientRect().bottom : 0, H = window.innerHeight;
+      var mid = (top + H) / 2, reach = (H - top) * 0.3, gap = Infinity;
+      items.forEach(function (item) {
+        var r = item.getBoundingClientRect();
+        // (0 when the middle line runs through it, otherwise how far it is from the line)
+        var d = r.top > mid ? r.top - mid : r.bottom < mid ? mid - r.bottom : 0;
+        if (d < gap && d <= reach) { gap = d; best = item; }
+      });
+    }
+    if (best === lit) return;
+    if (lit) lit.classList.remove("is-lit");
+    if (best) best.classList.add("is-lit");
+    lit = best;
+  }
+  function queue() {
+    if (!queued) { queued = true; requestAnimationFrame(pick); }
+  }
+  window.addEventListener("scroll", queue, { passive: true });
+  window.addEventListener("resize", queue);
+  if (narrow.addEventListener) narrow.addEventListener("change", queue);
+  pick();
 })();

@@ -2655,11 +2655,10 @@ textarea.wb-input {
   color: #262626;
 }
 
-/* The numbers roll in like a slot machine (results.js): each digit is a reel, a window one digit
-   tall over a strip of digits that spins up and stops on the real one with a little bounce and a
-   blur while it's fast. The reels stop one after another, left to right, and each number starts a
-   moment after the one before (--slot); when the page opens with its box growing in, they wait
-   for it like the bars (--rs-wait) */
+/* The numbers count up to their value (results.js): each fades in from a little below as it
+   starts, then its digits count up and slow into place, all the same width (tabular figures, and
+   held at the final number's width) so nothing jiggles. They start with the bars, waiting for the
+   box to grow in when the page opens that way (--count-delay, from --rs-wait's moment) */
 .rs-sr {
   position: absolute;
   width: 1px;
@@ -2669,38 +2668,19 @@ textarea.wb-input {
   white-space: nowrap;
 }
 
-.rs-slot-row {
-  display: inline-flex;
-  align-items: flex-end;
-  line-height: 1;
-}
-
-.rs-slot {
+.rs-count {
   display: inline-block;
-  height: 1em;
-  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: rs-count-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--count-delay, 0s) backwards;
 }
 
-.rs-slot-strip {
-  display: flex;
-  flex-direction: column;
-  animation: rs-slot-spin calc(1.2s + var(--reel, 0) * 0.25s) cubic-bezier(0.2, 0.7, 0.25, 1)
-             calc(var(--rs-wait, 0.15s) + var(--slot, 0) * 0.12s) both;
+.rs-bar-value .rs-count {
+  text-align: right;
 }
 
-.rs-slot-strip > span {
-  display: block;
-  height: 1em;
-  line-height: 1;
-  text-align: center;
-}
-
-@keyframes rs-slot-spin {
-  0% { transform: translateY(0); filter: blur(0); }
-  12% { filter: blur(1.5px); }
-  80% { filter: blur(0.6px); }
-  90% { transform: translateY(calc((var(--cells) + 0.12) * -1em)); filter: blur(0); }
-  100% { transform: translateY(calc(var(--cells) * -1em)); }
+@keyframes rs-count-in {
+  from { opacity: 0; transform: translateY(0.18em); }
 }
 
 /* The card that shows a bar's numbers while it's pointed at (results.js): white with a thin
@@ -4057,9 +4037,11 @@ html.home-scroll .home-method > .grainient-container {
 }
 
 @media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  /* (its title starts below the glass bar, with room to breathe, when Three Methods is at the top
+     of the window: after Explore or the dive) */
   .home-next {
     min-height: 0;
-    padding: 48px 16px 64px;
+    padding: calc(var(--bar-h, 66px) + 32px) 16px 64px;
   }
 
   .home-next-intro {
@@ -5498,7 +5480,7 @@ body:has(.content.how) .tz-bar {
 
 .orb-name {
   font-size: 13px;
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #E9E8E5;   /* shows as #16171A */
@@ -5863,6 +5845,18 @@ html.home-scroll .faq {
 
 .qa-item:hover :is(.qa-num, .qa-q span, .qa-a span) {
   background-position: 0 0;
+}
+
+/* On a phone or in a narrow window it's the question in the middle of the screen that's lit, not
+   the one under a finger (home-dive-phone.js, .is-lit): a tap doesn't light one */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .qa-item:hover :is(.qa-num, .qa-q span, .qa-a span) {
+    background-position: 100% 0;
+  }
+
+  .qa-item.is-lit :is(.qa-num, .qa-q span, .qa-a span) {
+    background-position: 0 0;
+  }
 }
 
 @media (max-width: 800px), (hover: none) and (pointer: coarse) {
@@ -7054,7 +7048,7 @@ html.home-scroll .measure-title::before {
   .orb-name {
     align-self: end;
     font-size: clamp(16px, 4.6vw, 21px);
-    font-weight: 400;
+    font-weight: 500;
     letter-spacing: -0.01em;
     text-transform: none;
     text-align: left;
@@ -7441,4 +7435,28 @@ html.home-scroll .measure-title::before {
     color: #8a8a8a;
   }
 
+}
+
+/* Home's dive on a phone or in a narrow window (home-dive-phone.js): the page stops at the top of
+   Three Methods however hard it's flicked from the first screen, so its title and first panel are
+   never flown past. (The rest of the page scrolls freely.) Touch screens only: a mouse wheel
+   is already paced (scroll-pace.js), and its gliding would fight the stops */
+@media (hover: none) and (pointer: coarse) {
+  html.home-dive-ph {
+    scroll-snap-type: y proximity;
+  }
+
+  /* (the whole page is a place it may rest, so a flick anywhere is still watched for the stop
+     below; between the first screen and Three Methods, home-dive-phone.js settles it) */
+  html.home-dive-ph body {
+    scroll-snap-align: start;
+  }
+
+  /* (Three Methods' title and sentence, a block shorter than the window, so the stop is exact; it
+     lines up the section's own top with the top of the window) */
+  html.home-dive-ph .home-next-intro {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    scroll-margin-top: calc(var(--bar-h, 66px) + 32px);
+  }
 }
