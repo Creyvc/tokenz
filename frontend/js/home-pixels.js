@@ -364,6 +364,25 @@
   window.addEventListener("resize", function () { resize(); litKey = ""; if (still) redrawStill(); });
   requestAnimationFrame(draw);
 
+  // The scroll sign at the bottom of the first screen, on a phone or tablet (on a computer the
+  // cursor script, video-cursor.js, makes it): "SCROLL" over a short line a violet stroke runs
+  // down, fading as soon as the page moves
+  if (!document.querySelector(".home-scroll-hint") && !still) {
+    var hint = document.createElement("div");
+    hint.className = "home-scroll-hint";
+    hint.setAttribute("aria-hidden", "true");
+    hint.innerHTML = '<span class="home-scroll-hint-label">Scroll</span><span class="home-scroll-hint-line"></span>';
+    document.body.appendChild(hint);
+    var fadeHint = function () {
+      if (document.documentElement.classList.contains("intro-play")) { hint.style.opacity = "0"; return; }
+      hint.style.opacity = Math.max(0, 1 - window.scrollY / (0.08 * window.innerHeight)).toFixed(3);
+    };
+    fadeHint();
+    window.addEventListener("scroll", fadeHint, { passive: true });
+    // (it waits for the intro, if there is one, to finish)
+    new MutationObserver(fadeHint).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  }
+
   // The letters decrypting, freely: every GAP_MIN to GAP_MAX ms a letter picked at random from the
   // headline and the sentence (one already changing is skipped) runs through TURNS_MIN to
   // TURNS_MAX symbols, each shown TURN_MIN to TURN_MAX ms, then settles (styles.css, .dec-letter).

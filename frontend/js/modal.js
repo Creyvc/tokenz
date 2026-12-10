@@ -116,4 +116,15 @@
     });
     document.body.appendChild(foot);
   }
+
+  // In the narrow layout the bar's links are one pill that scrolls sideways: bring this page's
+  // link into view so it isn't cut off at the edge (About, at the far right, was)
+  var pill = document.querySelector("header.nav .nav-links");
+  var here = pill && pill.querySelector("a.active");
+  if (here && pill.scrollWidth > pill.clientWidth + 1) {
+    var p = pill.getBoundingClientRect(), a = here.getBoundingClientRect();
+    if (a.right > p.right - 6 || a.left < p.left + 6) {
+      pill.scrollLeft += a.left + a.width / 2 - (p.left + p.width / 2);
+    }
+  }
 })();

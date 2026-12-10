@@ -6761,25 +6761,20 @@ html.home-scroll .measure-title::before {
   animation: hw-stroke 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
-/* The scroll sign in a narrow window: in the bottom-right corner, clear of Home's buttons, without
-   its line; in the narrowest, the sentence is in that corner, so it's left out */
+/* The scroll sign in a narrow window or on a phone: in the bottom-right corner, beside Home's
+   buttons and under the sentence, its line shorter (on a phone home-pixels.js makes it, as the
+   cursor script that makes it on a computer doesn't run there) */
 @media (max-width: 800px), (hover: none) and (pointer: coarse) {
   .home-scroll-hint {
-    right: 24px;
-    bottom: 30px;
+    right: 28px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     left: auto;
+    gap: 10px;
     transform: none;
-    align-items: flex-end;
   }
 
   .home-scroll-hint-line {
-    display: none;
-  }
-}
-
-@media (max-width: 520px), (hover: none) and (pointer: coarse) {
-  .home-scroll-hint {
-    display: none;
+    height: 26px;
   }
 }
 
@@ -7030,5 +7025,112 @@ html.home-scroll .measure-title::before {
     display: flex;
     left: 50%;
     bottom: calc(3.5vh + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* About on a phone or in a narrow window: a small heading, then the team as a tidy list, one row
+   each between thin lines: the ball on the left (orbs.js draws it in .orb-spot, smaller here),
+   the name and the LinkedIn and GitHub icons beside it. The names and icons drop the colour
+   flipping they use on a computer (Safari on a phone drew them grey and orange) and show in
+   their real colours: near-black, LinkedIn blue, GitHub black */
+.about-head {
+  display: none;
+}
+
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .content.about:has(.orbs-stage) {
+    padding: 24px 20px calc(40px + env(safe-area-inset-bottom));
+  }
+
+  .about-head {
+    display: block;
+  }
+
+  .about-eyebrow {
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6E6E73;
+  }
+
+  .about .about-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: #16171A;
+  }
+
+  .orbs-stage {
+    display: block;
+    min-height: 0;
+  }
+
+  .orbs-team {
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin: 20px 0 0;
+    padding: 0;
+    border-bottom: 1px solid #E5E4DF;
+  }
+
+  .orbs-team li {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
+    align-items: center;
+    column-gap: 16px;
+    row-gap: 8px;
+    padding: 14px 0;
+    border-top: 1px solid #E5E4DF;
+  }
+
+  .orb-spot {
+    grid-row: 1 / 3;
+    width: 120px;
+  }
+
+  .orb-name,
+  .team-links {
+    mix-blend-mode: normal;
+  }
+
+  .orb-name {
+    align-self: end;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    text-align: left;
+    color: #16171A;
+  }
+
+  .team-links {
+    align-self: start;
+    gap: 14px;
+  }
+
+  .team-in svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .team-in path:first-child {
+    fill: #0A66C2;
+  }
+
+  .team-in path:nth-child(2) {
+    fill: #FFFFFF;
+  }
+
+  .team-in.team-gh path {
+    fill: #16171A;
+  }
+
+  .team-in:focus-visible {
+    outline-color: #5B4FD6;
   }
 }

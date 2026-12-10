@@ -381,13 +381,19 @@
     if (phone) x = 24;
     g.globalAlpha = alpha;
     g.textAlign = "left";
-    // (on a soft dark backing, so lines behind it never cross the words)
+    // (on a computer on a soft dark backing, so lines behind it never cross the words; on a phone
+    // just the words, with a dark glow round the letters to keep them clear of the lines)
     g.font = "400 16px " + FONT;
-    var wide = Math.max.apply(null, layer.text.map(function (line) { return g.measureText(line).width; })) + 40;
-    g.fillStyle = "rgba(11,11,12,0.82)";
-    g.beginPath();
-    g.roundRect(x - 20, y - 34, wide, 64 + layer.text.length * 24, 6);
-    g.fill();
+    if (!phone) {
+      var wide = Math.max.apply(null, layer.text.map(function (line) { return g.measureText(line).width; })) + 40;
+      g.fillStyle = "rgba(11,11,12,0.82)";
+      g.beginPath();
+      g.roundRect(x - 20, y - 34, wide, 64 + layer.text.length * 24, 6);
+      g.fill();
+    } else {
+      g.shadowColor = "rgba(11,11,12,0.95)";
+      g.shadowBlur = 10;
+    }
     g.font = "600 16px " + FONT;
     var num = spaced(layer.num) + "   ";
     g.fillStyle = VIOLET; g.fillText(num, x, y);
@@ -395,6 +401,7 @@
     g.font = "400 16px " + FONT;
     g.fillStyle = "rgba(255,255,255,0.6)";
     layer.text.forEach(function (line, k) { g.fillText(line, x, y + 32 + k * 24); });
+    g.shadowBlur = 0; g.shadowColor = "transparent";
     g.globalAlpha = 1;
   }
 
@@ -414,6 +421,11 @@
   // a moment (LEAD is how far it may still have to go once the hand stops), and the dot and the
   // orbit's dashes move with the wheel too, not with the clock
   var MAX_PACE = 1.05, LEAD = 0.3, WHEEL = 1150, EASE = 210;
+  // (on a touch screen it answers a swipe more readily, and glides on a little after the finger
+  // lifts, slowing to a stop: TOUCH is how far (px of swipe) makes one step)
+  var touchScreen = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+  var TOUCH = 300;
+  if (touchScreen) { MAX_PACE = 1.5; LEAD = 0.5; EASE = 180; }
   function nudge(by) {
     wanted = Math.min(at + LEAD, Math.max(at - LEAD, wanted + by));
     moved = true;
@@ -431,17 +443,42 @@
       if (!small && performance.now() - lastSmall > 300) nudge(Math.sign(event.deltaY) * CLICK);
       else nudge((event.deltaMode === 1 ? event.deltaY * 30 : event.deltaY) / WHEEL);
     }, { passive: false });
-    var touchY = null;
+    var touchY = null, touchAt = 0, fling = 0, flingFrame = 0, flingLast = 0;
+    // after the finger lifts, the swipe's speed carries on, fading out (steps a millisecond)
+    function glide(now) {
+      flingFrame = 0;
+      var dt = Math.min(now - (flingLast || now), 50);
+      flingLast = now;
+      fling *= Math.pow(0.992, dt);
+      if (Math.abs(fling) < 0.00005) { fling = 0; return; }
+      nudge(fling * dt);
+      flingFrame = requestAnimationFrame(glide);
+    }
     // (a swipe on the glass bar at the top is left to it: its links scroll sideways)
     window.addEventListener("touchstart", function (event) {
+      fling = 0;
       touchY = event.target.closest && event.target.closest(".nav, .site-foot, .consent, .modal") ? null : event.touches[0].clientY;
+      touchAt = performance.now();
     }, { passive: true });
     window.addEventListener("touchmove", function (event) {
       if (touchY == null) return;
       event.preventDefault();
-      nudge((touchY - event.touches[0].clientY) / (WHEEL / 3));
+      var now = performance.now(), by = (touchY - event.touches[0].clientY) / TOUCH;
+      nudge(by);
+      // (the swipe's speed, smoothed over its last moves)
+      var v = by / Math.max(8, now - touchAt);
+      fling = fling * 0.6 + v * 0.4;
       touchY = event.touches[0].clientY;
+      touchAt = now;
     }, { passive: false });
+    window.addEventListener("touchend", function () {
+      if (touchY == null) return;
+      touchY = null;
+      // (a finger held still before lifting doesn't fling)
+      if (performance.now() - touchAt > 80) fling = 0;
+      fling = Math.max(-0.004, Math.min(0.004, fling));
+      if (fling && !flingFrame) { flingLast = 0; flingFrame = requestAnimationFrame(glide); }
+    }, { passive: true });
     window.addEventListener("keydown", function (event) {
       var step = { ArrowDown: 0.1, PageDown: 0.35, " ": 0.35, ArrowUp: -0.1, PageUp: -0.35, End: LOOP, Home: -LOOP }[event.key];
       if (step == null || /^(INPUT|TEXTAREA|SELECT)$/.test((event.target || {}).tagName || "")) return;
