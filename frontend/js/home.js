@@ -499,7 +499,7 @@
     // Through Three Methods' opening (the title rising letter by letter as the white page comes up,
     // the paragraph lighting up, then the title leaving before the first method) the wheel goes at
     // half pace, so it plays slowly both ways
-    var DRAG_TITLE = 0.6;
+    var DRAG_TITLE = 0.7;
     // And from What We Measure into the FAQ (the white rising over the last measure, the black
     // page coming up with the questions, until the FAQ locks) at half pace too, so the questions
     // come in slowly
@@ -685,15 +685,18 @@
     var slide = { start: 0, step: 0, hold: 0, move: 0, gap: 0, tail: 0 };
     var CLEAR = 270;  // px from the window's left where a panel's text may start: past the sidebar's fade
     var GLIDE = 110;  // ms the row takes to catch most of the way up with the scroll
+    // (Three Methods glides a little longer, so wheel steps melt into one smooth swipe; still only
+    // ever where the scroll has taken it)
+    var SLIDE_GLIDE = 150;
     var shown = null, shownAt = 0, jump = true;  // where the row is drawn, eased towards the scroll
     function measureSlide() {
       var space = parseFloat(getComputedStyle(row).columnGap) || 0;
-      // (the title's leaving, before the first method: 1.4 windows of scrolling, so it goes gently)
-      slide.start = 1.4 * window.innerHeight;
+      // (the title's leaving, before the first method: 1.15 windows of scrolling, so it goes gently)
+      slide.start = 1.15 * window.innerHeight;
       slide.gap = space;
       slide.step = 0.22 * window.innerWidth + space;  // a small panel and the gap after it
-      slide.hold = 0.45 * window.innerHeight;
-      slide.move = 1.8 * window.innerHeight;  // the handover: under two windows of scrolling
+      slide.hold = 0.38 * window.innerHeight;
+      slide.move = 1.45 * window.innerHeight;  // the handover: about one and a half windows of scrolling
       slide.tail = 2.2 * window.innerHeight;
       travel = slide.start + Math.max(0, boxes.length - 1) * (slide.hold + slide.move) + slide.hold;
       next.style.height = (window.innerHeight + travel + slide.tail) + "px";
@@ -941,7 +944,7 @@
         var H0 = window.innerHeight;
         var nowText = performance.now();
         if (textY == null || jump) textY = y;
-        else textY += (y - textY) * (1 - Math.exp(-Math.min(nowText - textYAt, 34) / GLIDE));
+        else textY += (y - textY) * (1 - Math.exp(-Math.min(nowText - textYAt, 34) / SLIDE_GLIDE));
         if (Math.abs(y - textY) < 0.5) textY = y;
         textYAt = nowText;
         if (textY !== y) soon();
@@ -962,7 +965,7 @@
           var now = performance.now();
           if (shown == null || jump) shown = target;
           // (time since the last frame, capped, so the first frame after a rest still eases)
-          else shown += (target - shown) * (1 - Math.exp(-Math.min(now - shownAt, 34) / GLIDE));
+          else shown += (target - shown) * (1 - Math.exp(-Math.min(now - shownAt, 34) / SLIDE_GLIDE));
           if (Math.abs(target - shown) < 0.5) shown = target;
           shownAt = now;
           jump = false;
