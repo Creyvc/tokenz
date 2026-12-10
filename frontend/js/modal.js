@@ -100,23 +100,6 @@
     }
   }
 
-  // In the narrow layout (a phone, or a narrow window) Info and Cookies leave the bar at the top
-  // and sit in a small footer at the foot of the page instead (on How it works, which doesn't
-  // scroll there, in its bottom-left corner): copies of the bar's two links, which open the same
-  // windows. Shown only in that layout (styles.css, .site-foot)
-  var extra = document.querySelector("header.nav .nav-extra");
-  if (extra && !document.querySelector(".site-foot")) {
-    var foot = document.createElement("footer");
-    foot.className = "site-foot";
-    Array.prototype.forEach.call(extra.querySelectorAll("a"), function (link) {
-      var copy = link.cloneNode(false);
-      copy.textContent = link.getAttribute("data-label") || link.textContent;
-      copy.removeAttribute("class");
-      foot.appendChild(copy);
-    });
-    document.body.appendChild(foot);
-  }
-
   // In the narrow layout the bar's links are one pill that scrolls sideways: bring this page's
   // link into view so it isn't cut off at the edge (About, at the far right, was)
   var pill = document.querySelector("header.nav .nav-links");

@@ -457,7 +457,7 @@
     // (a swipe on the glass bar at the top is left to it: its links scroll sideways)
     window.addEventListener("touchstart", function (event) {
       fling = 0;
-      touchY = event.target.closest && event.target.closest(".nav, .site-foot, .consent, .modal") ? null : event.touches[0].clientY;
+      touchY = event.target.closest && event.target.closest(".nav, .consent, .modal") ? null : event.touches[0].clientY;
       touchAt = performance.now();
     }, { passive: true });
     window.addEventListener("touchmove", function (event) {

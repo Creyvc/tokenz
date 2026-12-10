@@ -895,17 +895,19 @@ html.intro-play .intro.is-playing {
    intro.js wraps the words and sets each one's delay. The cookie banner uses it too (consent.js). */
 .intro-blink {
   opacity: 0;
-  animation: intro-blink 0.12s step-end forwards;
+  animation: intro-blink 0.12s linear forwards;
 }
 
+/* (each level held, then a jump: written as pairs of stops rather than with step-end, which
+   Safari on an iPhone could leave stuck on a dim step) */
 @keyframes intro-blink {
-  0% {
+  0%, 39.9% {
     opacity: 0.2;
   }
-  40% {
+  40%, 69.9% {
     opacity: 0.82;
   }
-  70% {
+  70%, 99.9% {
     opacity: 0.29;
   }
   100% {
@@ -6938,47 +6940,11 @@ html.home-scroll .measure-title::before {
   }
 }
 
-/* Info and Cookies, in the narrow layout: out of the glass bar and into a small footer at the foot
-   of the page (modal.js makes it from the bar's two links); on How it works, which doesn't scroll
-   there, in its bottom-left corner */
-.site-foot {
-  display: none;
-}
-
+/* Info and Cookies: not shown in the narrow layout (a phone, or a narrow window). The cookie
+   banner, with its Accept and Decline, still shows there */
 @media (max-width: 800px), (hover: none) and (pointer: coarse) {
   .nav-links .nav-extra {
     display: none;
-  }
-
-  .site-foot {
-    display: flex;
-    justify-content: center;
-    gap: 28px;
-    padding: 28px 24px calc(28px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid #ECECEA;
-    background: #ffffff;
-    font-size: 13px;
-  }
-
-  .site-foot a {
-    color: #8a8a8a;
-    text-decoration: none;
-  }
-
-  body:has(.content.how) .site-foot {
-    position: fixed;
-    left: 20px;
-    bottom: calc(3.5vh + env(safe-area-inset-bottom, 0px));
-    z-index: 5;
-    gap: 18px;
-    padding: 0;
-    border: none;
-    background: none;
-    font-size: 12px;
-  }
-
-  body:has(.content.how) .site-foot a {
-    color: rgba(255, 255, 255, 0.45);
   }
 }
 

@@ -122,6 +122,23 @@
       el.style.animationDelay = i * 10 + "ms";
       el.classList.add("intro-blink");
     });
+    settle(els, els.length * 10);
+  }
+
+  // Once a blink has had time to finish, take it off again, so each piece is plainly fully on.
+  // (Safari on an iPhone sometimes left words stuck part-way through the blink, dim or faint,
+  // instead of ending fully on.) A piece blinked again in the meantime is left to that blink.
+  var blinkRound = 0;
+  function settle(els, lastDelay) {
+    var round = ++blinkRound;
+    els.forEach(function (el) { el._blinkRound = round; });
+    setTimeout(function () {
+      els.forEach(function (el) {
+        if (el._blinkRound !== round) return;
+        el.classList.remove("intro-blink");
+        el.style.animationDelay = "";
+      });
+    }, lastDelay + BLINK_TIME + 150);
   }
 
   // On arrival, the notice blinks on like bitkraft.vc's loading screen: the window, then one
@@ -173,6 +190,7 @@
       el.classList.add("intro-blink");
       el.style.animationDelay = START + i * STAGGER + "ms";
     });
+    settle([card].concat(words), START + words.length * STAGGER);
   }
 
   // A light version on phones and tablets (a touch screen, or a small screen): the gooey blur
