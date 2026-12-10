@@ -21,9 +21,10 @@
 //   then    back out, turning round to where it started; the chips and the callouts come back
 //   last    the stack closes up again, as at the start, and it all goes round again: a loop, both
 //           ways, with no end
-// The callouts only show while the camera is at its first angle. On a phone, where the page
-// scrolls to the list of steps (.hw-layers, also what screen readers read), it's drawn open and
-// still; with reduced motion too.
+// The callouts only show while the camera is at its first angle. On a phone it plays the same,
+// a swipe taking the camera on or back, without the callouts (no room), the chip's words under
+// the drawing in the dive. With reduced motion it's drawn open and still, and on a phone the page
+// scrolls to the list of steps (.hw-layers, also what screen readers read).
 (function () {
   var stage = document.querySelector(".hw-diagram");
   if (!stage) return;
@@ -128,7 +129,7 @@
   function fit() {
     var r = stage.getBoundingClientRect();
     OX = phone ? 0 : Math.round(window.innerWidth / 2 - (r.left + r.width / 2));
-    var w = Math.round(r.width), h = Math.round(phone ? r.width * H0 / W0 : r.height);
+    var w = Math.round(r.width), h = Math.round(fixed && phone ? r.width * H0 / W0 : r.height);
     if (w === CW && h === CH) return;
     CW = w; CH = h;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -374,8 +375,10 @@
   // In the dive, the chip in front of the camera has its caption on the left: number and name,
   // then its words; it rises in as the camera gets to it and slides up and away as it passes
   function caption(layer, alpha, shift) {
-    if (alpha < 0.01 || phone) return;
-    var x = 32, y = CH / 2 - 40 + shift;
+    if (alpha < 0.01 || (phone && fixed)) return;
+    // (on a phone, under the drawing at the bottom of the screen, a little smaller)
+    var x = 32, y = phone ? CH - 96 - layer.text.length * 24 + shift : CH / 2 - 40 + shift;
+    if (phone) x = 24;
     g.globalAlpha = alpha;
     g.textAlign = "left";
     // (on a soft dark backing, so lines behind it never cross the words)
@@ -395,9 +398,10 @@
     g.globalAlpha = 1;
   }
 
-  // Where the wheel has got to, round and round the loop (on a phone or with reduced motion, 2:
-  // open, still)
-  var fixed = phone || still;
+  // Where the wheel has got to, round and round the loop (with reduced motion, 2: open, still,
+  // and on a phone the page scrolls to the list of steps under it; otherwise a phone plays it as
+  // a computer does, a swipe up or down taking the camera on or back)
+  var fixed = still;
   var wanted = fixed ? 2 : 0, at = wanted, last = 0;
   var hint = document.querySelector(".hw-hint");
   // (no ends: past the last step it carries on round from the first, and back again)
@@ -428,11 +432,14 @@
       else nudge((event.deltaMode === 1 ? event.deltaY * 30 : event.deltaY) / WHEEL);
     }, { passive: false });
     var touchY = null;
-    window.addEventListener("touchstart", function (event) { touchY = event.touches[0].clientY; }, { passive: true });
+    // (a swipe on the glass bar at the top is left to it: its links scroll sideways)
+    window.addEventListener("touchstart", function (event) {
+      touchY = event.target.closest && event.target.closest(".nav, .site-foot, .consent, .modal") ? null : event.touches[0].clientY;
+    }, { passive: true });
     window.addEventListener("touchmove", function (event) {
       if (touchY == null) return;
       event.preventDefault();
-      nudge((touchY - event.touches[0].clientY) / (WHEEL / 2));
+      nudge((touchY - event.touches[0].clientY) / (WHEEL / 3));
       touchY = event.touches[0].clientY;
     }, { passive: false });
     window.addEventListener("keydown", function (event) {

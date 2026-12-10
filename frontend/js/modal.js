@@ -99,4 +99,21 @@
       open(name);
     }
   }
+
+  // In the narrow layout (a phone, or a narrow window) Info and Cookies leave the bar at the top
+  // and sit in a small footer at the foot of the page instead (on How it works, which doesn't
+  // scroll there, in its bottom-left corner): copies of the bar's two links, which open the same
+  // windows. Shown only in that layout (styles.css, .site-foot)
+  var extra = document.querySelector("header.nav .nav-extra");
+  if (extra && !document.querySelector(".site-foot")) {
+    var foot = document.createElement("footer");
+    foot.className = "site-foot";
+    Array.prototype.forEach.call(extra.querySelectorAll("a"), function (link) {
+      var copy = link.cloneNode(false);
+      copy.textContent = link.getAttribute("data-label") || link.textContent;
+      copy.removeAttribute("class");
+      foot.appendChild(copy);
+    });
+    document.body.appendChild(foot);
+  }
 })();
