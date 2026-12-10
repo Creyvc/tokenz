@@ -6637,9 +6637,38 @@ html.home-scroll .measure-title::before {
   color: rgba(255, 255, 255, 0.72);
 }
 
-/* (a run in History, a card rather than a button: its outline turns violet) */
+/* (a run in History: the pointer on it fills it with solid violet, its words white, its method
+   chip a see-through white and the time and token counts a softer white; being clicked, a deeper
+   violet) */
+.wb-history-item {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.wb-history-item :is(.wb-history-method, .wb-history-time, .wb-history-text, .wb-history-num, .wb-history-sub) {
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
 .wb-history-item:hover {
   border-color: #5B4FD6;
+  background: #5B4FD6;
+}
+
+.wb-history-item:active {
+  border-color: #3F33B0;
+  background: #3F33B0;
+}
+
+.wb-history-item:is(:hover, :active) :is(.wb-history-text, .wb-history-num) {
+  color: #ffffff;
+}
+
+.wb-history-item:is(:hover, :active) :is(.wb-history-time, .wb-history-sub) {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.wb-history-item:is(:hover, :active) .wb-history-method {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
 }
 
 .wb-segmented label > span,
