@@ -4,11 +4,12 @@
 // - Home's first screen keeps the normal cursor, with a scroll sign at the bottom middle ("SCROLL"
 //   over a thin line a violet stroke runs down, as on How it works) that fades once the page moves.
 // - The dive: scrolling down from the top, the sentence, the headline's two lines and the buttons
-//   mask out one after another (each slides down behind its own edge), and a bright hole opens in
-//   the middle, its edge uneven like a pond's, growing faster and faster until it fills the window
-//   with white; the first screen holds while it opens (Home is taller for it, html.home-film in
-//   styles.css), and Three Methods' white page then comes up through it. Its shape follows the
-//   scroll only; scrolling back up plays it all backwards.
+//   mask out one after another (each slides down behind its own edge), and the window jumps to
+//   warp speed, like travelling through time: stars stream out of the middle and stretch into
+//   lines, violet squares fly past like a tunnel's walls, a light grows in the middle and flashes
+//   the window white; the first screen holds meanwhile (Home is taller for it, html.home-film in
+//   styles.css), and Three Methods comes out of the flash. It follows the scroll only, never the
+//   clock; scrolling back up plays it all backwards.
 // - The tile (on every page with the sidebar: Home from Three Methods on, the other pages always),
 //   once the sidebar is in, the video sits as a small tile just right
 //   of the sidebar's black Tokenz badge (bottom left, a little gap between), about a third of the badge's height,
@@ -75,11 +76,10 @@
   dim.setAttribute("aria-hidden", "true");
   document.body.append(lineH, lineV, dim, box, marks, reelLabel);
 
-  // ---- Home's dive: a bright hole that opens as the page scrolls (in the film's place) ----
-  // A glowing hole in the middle of the first screen, its edge uneven like a pond's (a few slow
-  // waves round it), growing faster and faster as the page scrolls on, the rest darkening a
-  // little, until it fills the window with white; Three Methods' white page then comes up through
-  // it. Its shape follows the scroll only, never the clock, and it plays backwards going back up.
+  // ---- Home's dive: a jump to warp speed as the page scrolls (in the film's place) ----
+  // Drawn on one canvas over the first screen (drawHole): stars streaming out of the middle, a
+  // tunnel of violet squares, a growing light and a white flash; Three Methods' page then comes
+  // out of the flash. It follows the scroll only, never the clock, and plays backwards going up.
   var hole = document.createElement("canvas");
   hole.className = "home-hole";
   hole.setAttribute("aria-hidden", "true");
@@ -91,6 +91,21 @@
   hint.innerHTML = '<span class="home-scroll-hint-label">Scroll</span><span class="home-scroll-hint-line"></span>';
   document.body.append(hole, hint);
 
+  // The warp's stars: each a fixed direction out from the middle, a starting point along it, a
+  // brightness and a colour (white, lilac or violet), the same every time (a fixed seed)
+  var STARS = [], seed = 7;
+  function rand() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  for (var si = 0; si < 240; si++) {
+    STARS.push({ a: rand() * Math.PI * 2, p: rand(), b: 0.45 + 0.55 * rand(), c: rand() < 0.55 ? 0 : rand() < 0.6 ? 1 : 2 });
+  }
+  var STAR_RGB = ["255,255,255", "203,196,255", "139,127,242"];
+  var smooth = function (v) { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
+  var frac = function (v) { return v - Math.floor(v); };
+
+  // The warp jump, drawn for how far in it is (k, 0 to 1, from the scroll alone): the window
+  // darkens, stars stream out from the middle and stretch into lines as it speeds up, violet
+  // squares (the site's pixels) fly past like the walls of a tunnel, a white light grows in the
+  // middle, and at the end it flashes the whole window white, out of which Three Methods comes
   function drawHole(k, covered) {
     var W = window.innerWidth, H = window.innerHeight, d = Math.min(window.devicePixelRatio || 1, 2);
     if (W !== holeW || H !== holeH || d !== holeDpr) {
@@ -104,49 +119,71 @@
     // (it stays whole until Three Methods has come out of it and settled, then goes)
     hole.style.opacity = covered >= 1 && emK >= 1 ? "0" : "1";
     if (k <= 0) return;
-    // the dark deepens round it as it opens
-    g.fillStyle = "rgba(6, 6, 10, " + (0.55 * k).toFixed(3) + ")";
+    var cx = W / 2, cy = H / 2, reach = Math.hypot(W, H) / 2;
+    // the dark deepens as it speeds up
+    g.fillStyle = "rgba(6, 6, 10, " + (0.78 * smooth(k / 0.6)).toFixed(3) + ")";
     g.fillRect(0, 0, W, H);
-    // its size: small at first, then faster and faster, like falling in; at the end past every
-    // corner of the window
-    var cx = W / 2, cy = H / 2, reach = Math.hypot(W, H) / 2 * 1.4;
-    var R = 4 + reach * Math.pow(k, 1.8);
-    // its edge: four slow waves of different sizes round it, turning as it opens, so it's never
-    // a circle; they flatten out as it fills the window
-    var wobble = 1 - 0.65 * k, points = [], N = 120;
-    for (var i = 0; i < N; i++) {
-      var t = i / N * Math.PI * 2;
-      var w = 0.11 * Math.sin(2 * t + 1.3 + 4 * k) + 0.075 * Math.sin(3 * t - 0.7 - 6 * k) +
-              0.045 * Math.sin(5 * t + 2.1 + 9 * k) + 0.028 * Math.sin(7 * t - 1.4 + 13 * k);
-      var r = R * (1 + w * wobble);
-      points.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r * 0.92]);
-    }
-    g.beginPath();
-    // (a smooth line through the points: a curve to each midpoint)
-    var last = points[N - 1], first = points[0];
-    g.moveTo((last[0] + first[0]) / 2, (last[1] + first[1]) / 2);
-    for (var j = 0; j < N; j++) {
-      var p0 = points[j], p1 = points[(j + 1) % N];
-      g.quadraticCurveTo(p0[0], p0[1], (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2);
-    }
-    g.closePath();
-    // bright: white in the middle, a pale lilac towards its edge, and a soft violet glow round it
-    // (its lilac rim turns white as it fills the window, so Three Methods' white page coming out of
-    // it shows no edge)
-    var white = Math.min(1, Math.max(0, (k - 0.7) / 0.3));
-    function towardsWhite(r, gr, bl) {
-      return "rgb(" + Math.round(r + (255 - r) * white) + "," + Math.round(gr + (255 - gr) * white) + "," + Math.round(bl + (255 - bl) * white) + ")";
-    }
-    var light = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.15);
-    light.addColorStop(0, "#ffffff");
-    light.addColorStop(0.62, towardsWhite(251, 250, 255));
-    light.addColorStop(1, towardsWhite(220, 214, 255));
+    // how far it has travelled: slow at first, then faster and faster
+    var travel = 2.4 * Math.pow(k, 1.6);
+    var stretch = 0.04 + 1.1 * Math.pow(k, 1.5);
     g.save();
-    g.shadowColor = "rgba(160, 148, 255, 0.95)";
-    g.shadowBlur = 30 + 50 * (1 - k);
-    g.fillStyle = light;
-    g.fill();
+    g.globalCompositeOperation = "lighter";
+    g.lineCap = "round";
+    // the stars: each runs out from the middle along its own line, faster further out, and
+    // stretches into a streak as the speed builds (a faint violet trail and a bright core)
+    for (var i = 0; i < STARS.length; i++) {
+      var st = STARS[i];
+      var q = frac(st.p + travel);
+      var r2 = 12 + reach * 1.1 * Math.pow(q, 2.2);
+      var r1 = Math.max(6, r2 * (1 - stretch * (0.35 + 0.65 * q)));
+      var fade = smooth(q / 0.18) * smooth((1 - q) / 0.04) * st.b * smooth(k / 0.12);
+      if (fade <= 0.01) continue;
+      var ca = Math.cos(st.a), sa = Math.sin(st.a);
+      var x1 = cx + ca * r1, y1 = cy + sa * r1, x2 = cx + ca * r2, y2 = cy + sa * r2;
+      g.strokeStyle = "rgba(139,127,242," + (0.35 * fade).toFixed(3) + ")";
+      g.lineWidth = 1 + 3 * q * k;
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+      g.strokeStyle = "rgba(" + STAR_RGB[st.c] + "," + fade.toFixed(3) + ")";
+      g.lineWidth = 0.6 + 1.6 * q;
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    }
+    // the tunnel: squares, turned a little more each, rushing past from the middle
+    var RINGS = 7, turn = 0.6 * k;
+    for (var j = 0; j < RINGS; j++) {
+      var rq = frac(j / RINGS + 1.3 * Math.pow(k, 1.4));
+      var size = 10 + reach * 1.25 * Math.pow(rq, 2.4);
+      var ra = smooth(rq / 0.25) * smooth((1 - rq) / 0.2) * smooth((k - 0.05) / 0.25) * (1 - smooth((k - 0.75) / 0.2));
+      if (ra <= 0.01) continue;
+      g.save();
+      g.translate(cx, cy);
+      g.rotate(turn + j * 0.12);
+      g.strokeStyle = "rgba(139,127,242," + (0.85 * ra).toFixed(3) + ")";
+      g.lineWidth = 1.5 + 3 * rq;
+      g.strokeRect(-size, -size, size * 2, size * 2);
+      // (a pixel at each corner, like the band's squares)
+      g.fillStyle = "rgba(203,196,255," + ra.toFixed(3) + ")";
+      var px = 3 + 7 * rq;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) {
+        g.fillRect(c[0] * size - px / 2, c[1] * size - px / 2, px, px);
+      });
+      g.restore();
+    }
     g.restore();
+    // the light at the end: a white glow in the middle, growing faster and faster
+    var R = 6 + reach * 1.2 * Math.pow(k, 2.6);
+    var glow = g.createRadialGradient(cx, cy, 0, cx, cy, R);
+    glow.addColorStop(0, "rgba(255,255,255,1)");
+    glow.addColorStop(0.35, "rgba(236,234,254," + (0.75 + 0.25 * k).toFixed(3) + ")");
+    glow.addColorStop(1, "rgba(139,127,242,0)");
+    g.fillStyle = glow;
+    g.fillRect(0, 0, W, H);
+    // and the flash: the whole window turns white by the time Three Methods starts to come out
+    // (it waits for 0.94 of the way)
+    var flash = smooth((k - 0.76) / 0.17);
+    if (flash > 0) {
+      g.fillStyle = "rgba(255,255,255," + flash.toFixed(3) + ")";
+      g.fillRect(0, 0, W, H);
+    }
   }
   function clearHole() {
     if (!holeDrawn) return;
