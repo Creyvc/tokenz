@@ -7134,3 +7134,105 @@ html.home-scroll .measure-title::before {
     outline-color: #5B4FD6;
   }
 }
+
+/* A phone or a narrow window, the bar at the top: one piece of frosted glass across the window,
+   holding the logo and all five links, so nothing needs a sideways swipe. No edge line: the
+   glass has no border or highlight, only a soft shadow it fades into. The glass is the bar's
+   ::before (so the bar's height, which Home reads, stays the same); the logo and links sit on it
+   bare. The links shrink a little with the window to fit, down to a 320px phone */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .nav {
+    gap: 0;
+    padding-inline: 12px;
+  }
+
+  .nav::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    z-index: -1;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.58);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+    box-shadow: 0 12px 32px -8px rgba(17, 17, 26, 0.18), 0 2px 10px rgba(17, 17, 26, 0.05);
+    pointer-events: none;
+  }
+
+  .nav > .logo,
+  .nav > .nav-links,
+  body:has(.content.how) .nav > .logo,
+  body:has(.content.how) .nav > .nav-links {
+    border: none;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .nav > .logo {
+    width: 40px;
+    height: 46px;
+    margin-left: 0;
+  }
+
+  .nav > .logo img {
+    width: 26px;
+    height: 26px;
+  }
+
+  .nav > .nav-links {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    gap: 0;
+    padding: 4px 4px 4px 0;
+    overflow: visible;
+  }
+
+  .nav-links a {
+    padding: 8px clamp(4px, 2.2vw - 2.5px, 13px);
+    font-size: clamp(10.5px, 3.3vw, 13.5px);
+    letter-spacing: -0.005em;
+  }
+
+  .nav-links a.active {
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 3px 12px rgba(17, 17, 26, 0.1);
+  }
+
+  /* (How it works: the same, in dark smoked glass) */
+  body:has(.content.how) .nav::before {
+    background: rgba(28, 28, 32, 0.64);
+    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+  }
+
+  body:has(.content.how) .nav-links a.active {
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: none;
+  }
+}
+
+/* Home, in the narrow layout: the page runs black, white and colour under the bar, so its glass
+   is the dark smoked kind (as How it works), which reads well over all of them, with light links
+   and the white logo file (its diamond stays violet) */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  body:has(.content.home) .nav::before {
+    background: rgba(28, 28, 32, 0.64);
+    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.45);
+  }
+
+  body:has(.content.home) .nav > .logo img {
+    content: url("../assets/images/logo-mark-white.svg");
+  }
+
+  body:has(.content.home) .nav-links a,
+  body:has(.content.home) .nav-links a:hover {
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  body:has(.content.home) .nav-links a.active {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    box-shadow: none;
+  }
+}
