@@ -7105,11 +7105,14 @@ html.home-scroll .measure-title::before {
     inset: 10px;
     z-index: -1;
     border-radius: 999px;
-    /* (clear glass: the page behind shows through, softly blurred, and can be made out) */
-    background: rgba(255, 255, 255, 0.3);
-    -webkit-backdrop-filter: blur(7px) saturate(170%);
-    backdrop-filter: blur(7px) saturate(170%);
-    box-shadow: 0 12px 32px -8px rgba(17, 17, 26, 0.18), 0 2px 10px rgba(17, 17, 26, 0.05);
+    /* (clear glass: the page behind shows through, softly blurred, and can be made out; a faint
+       sheen from the top and a soft light caught along its top edge make it read as glass, with
+       no outline) */
+    background-color: rgba(255, 255, 255, 0.3);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0) 100%);
+    -webkit-backdrop-filter: blur(10px) saturate(180%);
+    backdrop-filter: blur(10px) saturate(180%);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6), inset 0 -1px 2px rgba(255, 255, 255, 0.14), 0 12px 32px -8px rgba(17, 17, 26, 0.18), 0 2px 10px rgba(17, 17, 26, 0.05);
     pointer-events: none;
   }
 
@@ -7156,8 +7159,9 @@ html.home-scroll .measure-title::before {
 
   /* (How it works: the same, in dark smoked glass) */
   body:has(.content.how) .nav::before {
-    background: rgba(28, 28, 32, 0.36);
-    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+    background-color: rgba(28, 28, 32, 0.36);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0) 100%);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16), 0 12px 32px -8px rgba(0, 0, 0, 0.6);
   }
 
   body:has(.content.how) .nav-links a.active {
@@ -7171,8 +7175,9 @@ html.home-scroll .measure-title::before {
    and the white logo file (its diamond stays violet) */
 @media (max-width: 800px), (hover: none) and (pointer: coarse) {
   body:has(.content.home) .nav::before {
-    background: rgba(28, 28, 32, 0.36);
-    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.45);
+    background-color: rgba(28, 28, 32, 0.36);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0) 100%);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16), 0 12px 32px -8px rgba(0, 0, 0, 0.45);
   }
 
   body:has(.content.home) .nav > .logo img {
@@ -7226,16 +7231,25 @@ html.home-scroll .measure-title::before {
    question (no tall stretch of empty black), and pulling past the top or the bottom shows black,
    like the first screen and the FAQ, not the white behind the page */
 @media (max-width: 800px), (hover: none) and (pointer: coarse) {
-  html:has(.content.home) {
+  html:has(.content.home),
+  html:has(.content.home) body {
     background: #000000;
+  }
+
+  /* (no bounce past the ends: the page stops dead at the last question) */
+  html:has(.content.home) {
+    overscroll-behavior-y: none;
   }
 
   .home-cover {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
+  /* The page ends with the last question in the middle of the screen, below the bar: under it
+     only as much black as that takes (home-dive-phone.js measures the last question, --qa-last-h) */
   .faq {
     min-height: 0;
+    padding-bottom: max(24px, calc((100svh - var(--bar-h, 66px) - var(--qa-last-h, 240px)) / 2));
   }
 }
 
@@ -7261,8 +7275,9 @@ html.home-scroll .measure-title::before {
   }
 
   html.home-bar-light body:has(.content.home) .nav::before {
-    background: rgba(255, 255, 255, 0.3);
-    box-shadow: 0 12px 32px -8px rgba(17, 17, 26, 0.18), 0 2px 10px rgba(17, 17, 26, 0.05);
+    background-color: rgba(255, 255, 255, 0.3);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0) 100%);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6), inset 0 -1px 2px rgba(255, 255, 255, 0.14), 0 12px 32px -8px rgba(17, 17, 26, 0.18), 0 2px 10px rgba(17, 17, 26, 0.05);
   }
 
   html.home-bar-light body:has(.content.home) .nav > .logo img {

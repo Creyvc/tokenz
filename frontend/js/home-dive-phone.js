@@ -141,3 +141,20 @@
   update();
   barTone();
 })();
+
+// Home's end on a phone or in a narrow window: the page stops with the last question in the middle
+// of the screen. styles.css leaves just enough black under it, from its height, measured here
+// (again when the width changes, since the text wraps differently)
+(function () {
+  var last = document.querySelector(".content.home ~ .home-cover .qa-item:last-child");
+  if (!last) return;
+  var root = document.documentElement, w = 0;
+  function measure() {
+    if (window.innerWidth === w) return;
+    w = window.innerWidth;
+    root.style.setProperty("--qa-last-h", last.offsetHeight + "px");
+  }
+  window.addEventListener("resize", measure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { w = 0; measure(); });
+  measure();
+})();
