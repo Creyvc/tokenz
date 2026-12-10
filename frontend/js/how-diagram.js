@@ -424,8 +424,8 @@
   // (on a touch screen it answers a swipe more readily, and glides on a little after the finger
   // lifts, slowing to a stop: TOUCH is how far (px of swipe) makes one step)
   var touchScreen = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
-  var TOUCH = 300;
-  if (touchScreen) { MAX_PACE = 1.5; LEAD = 0.5; EASE = 180; }
+  var TOUCH = 370;
+  if (touchScreen) { MAX_PACE = 1.25; LEAD = 0.4; EASE = 190; }
   function nudge(by) {
     wanted = Math.min(at + LEAD, Math.max(at - LEAD, wanted + by));
     moved = true;
@@ -449,7 +449,7 @@
       flingFrame = 0;
       var dt = Math.min(now - (flingLast || now), 50);
       flingLast = now;
-      fling *= Math.pow(0.992, dt);
+      fling *= Math.pow(0.99, dt);
       if (Math.abs(fling) < 0.00005) { fling = 0; return; }
       nudge(fling * dt);
       flingFrame = requestAnimationFrame(glide);
@@ -476,7 +476,7 @@
       touchY = null;
       // (a finger held still before lifting doesn't fling)
       if (performance.now() - touchAt > 80) fling = 0;
-      fling = Math.max(-0.004, Math.min(0.004, fling));
+      fling = Math.max(-0.0032, Math.min(0.0032, fling));
       if (fling && !flingFrame) { flingLast = 0; flingFrame = requestAnimationFrame(glide); }
     }, { passive: true });
     window.addEventListener("keydown", function (event) {
