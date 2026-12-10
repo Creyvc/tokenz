@@ -6994,69 +6994,53 @@ html.home-scroll .measure-title::before {
   }
 }
 
-/* About on a phone or in a narrow window: a small heading, then the team as a tidy list, one row
-   each between thin lines: the ball on the left (orbs.js draws it in .orb-spot, smaller here),
-   the name and the LinkedIn and GitHub icons beside it. The names and icons drop the colour
-   flipping they use on a computer (Safari on a phone drew them grey and orange) and show in
-   their real colours: near-black, LinkedIn blue, GitHub black */
-.about-head {
-  display: none;
-}
-
+/* About on a phone or in a narrow window: the page doesn't scroll, and the team sits fixed in the
+   middle of the screen, a small group: one row each, the ball on the left (orbs.js draws it in
+   .orb-spot), the name and the LinkedIn and GitHub icons beside it, no lines between. The names
+   and icons drop the colour flipping they use on a computer (Safari on a phone drew them grey and
+   orange) and show in their real colours: near-black, LinkedIn blue, GitHub black */
 @media (max-width: 800px), (hover: none) and (pointer: coarse) {
-  .content.about:has(.orbs-stage) {
-    padding: 24px 20px calc(40px + env(safe-area-inset-bottom));
-  }
-
-  .about-head {
-    display: block;
-  }
-
-  .about-eyebrow {
-    margin: 0 0 8px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #6E6E73;
-  }
-
-  .about .about-title {
-    margin: 0;
-    font-size: 28px;
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-    color: #16171A;
+  html:has(.orbs-stage),
+  html:has(.orbs-stage) body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   .orbs-stage {
-    display: block;
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     min-height: 0;
+    padding: var(--bar-h, 66px) 20px env(safe-area-inset-bottom, 0px);
+    touch-action: manipulation;
   }
 
   .orbs-team {
-    grid-template-columns: 1fr;
-    gap: 0;
-    margin: 20px 0 0;
+    width: auto;
+    grid-template-columns: auto;
+    gap: 4px;
+    margin: 0;
     padding: 0;
-    border-bottom: 1px solid #E5E4DF;
+    border: none;
   }
 
   .orbs-team li {
     display: grid;
-    grid-template-columns: 120px minmax(0, 1fr);
+    grid-template-columns: 104px auto;
     grid-template-rows: 1fr 1fr;
     align-items: center;
-    column-gap: 16px;
-    row-gap: 8px;
-    padding: 14px 0;
-    border-top: 1px solid #E5E4DF;
+    column-gap: 12px;
+    row-gap: 6px;
+    padding: 0;
+    border: none;
   }
 
   .orb-spot {
     grid-row: 1 / 3;
-    width: 120px;
+    width: 104px;
   }
 
   .orb-name,
@@ -7066,7 +7050,7 @@ html.home-scroll .measure-title::before {
 
   .orb-name {
     align-self: end;
-    font-size: 17px;
+    font-size: 14px;
     font-weight: 600;
     letter-spacing: -0.01em;
     text-transform: none;
@@ -7076,12 +7060,12 @@ html.home-scroll .measure-title::before {
 
   .team-links {
     align-self: start;
-    gap: 14px;
+    gap: 12px;
   }
 
   .team-in svg {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
   }
 
   .team-in path:first-child {

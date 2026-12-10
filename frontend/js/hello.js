@@ -81,7 +81,7 @@
   }
 
   // Plays the recording at once if it's ready; says whether there's one to play at all
-  function play(name, index) {
+  function play(name, index, tap) {
     var url = name.getAttribute("data-hello-audio");
     if (!url || !decoded[url]) return false;
     var buffer = ready[url];
@@ -91,8 +91,9 @@
       return true;
     }
     var c = audio();
-    // not allowed to make sound yet (nothing clicked so far): stay quiet
-    if (c.state !== "running") return true;
+    // not allowed to make sound yet (nothing clicked so far): stay quiet. (A tap has just woken the
+    // sound, which takes a moment: it plays as soon as it's awake)
+    if (c.state !== "running" && !tap) return true;
     stop();
     var source = c.createBufferSource();
     source.buffer = buffer;
@@ -141,14 +142,14 @@
   }
 
   var current = null;
-  function say(name, again) {
+  function say(name, again, tap) {
     if (!name.getAttribute("data-hello")) return;
     // (a click on the name it's already saying doesn't start it over)
     var busy = (playing && playing.name === name) || (live && speech && speech.speaking);
     if (!again && current === name && busy) return;
     current = name;
     var index = Array.prototype.indexOf.call(names, name);
-    if (!play(name, index)) speak(name, index);
+    if (!play(name, index, tap)) speak(name, index);
   }
 
   names.forEach(function (name) {
@@ -159,6 +160,6 @@
   // Hovering (or tapping) a ball (orbs.js tells us which): its hello
   window.addEventListener("tokenz:ball-hover", function (e) {
     var name = names[e.detail.index];
-    if (name) say(name, true);
+    if (name) say(name, true, !!e.detail.tap);
   });
 })();

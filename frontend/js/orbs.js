@@ -306,6 +306,20 @@
   window.addEventListener("pointermove", aim, { passive: true });
   window.addEventListener("pointerdown", aim, { passive: true });
   window.addEventListener("pointerup", function (e) { if (e.pointerType !== "mouse") pointer = null; });
+  // On a touch screen a tap is over in a moment, so a tapped ball stays broken into its beads while
+  // it says its hello (hello.js), and flows back together once the voice has finished (or, if no
+  // voice comes, after a moment)
+  var held = [0, 0, 0], spoke = [false, false, false];
+  window.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse") return;
+    centres.forEach(function (c, i) {
+      if (c.R && Math.hypot(e.clientX - c.x, e.clientY - c.y) < c.R * 1.15) {
+        held = [0, 0, 0];
+        held[i] = performance.now();
+        spoke[i] = false;
+      }
+    });
+  }, { passive: true });
   document.addEventListener("pointerleave", function () { pointer = null; });
   window.addEventListener("blur", function () { pointer = null; });
   // The beads: each one's place inside the whole ball (spread evenly through it, in a sunflower
@@ -389,8 +403,11 @@
         var dist = Math.hypot(pointer.x - c.x, pointer.y - c.y);
         on = dist < c.R * (hovered[i] ? 1.9 : 1.05);
       }
-      // (just hovered: hello.js says this person's hello)
-      if (on && !hovered[i]) window.dispatchEvent(new CustomEvent("tokenz:ball-hover", { detail: { index: i } }));
+      // (tapped: held broken until its hello is over; with no voice after 1.5s, let go)
+      if (held[i] && !spoke[i] && now - held[i] > 1500) held[i] = 0;
+      if (held[i]) on = true;
+      // (just hovered or tapped: hello.js says this person's hello)
+      if (on && !hovered[i]) window.dispatchEvent(new CustomEvent("tokenz:ball-hover", { detail: { index: i, tap: !!held[i] } }));
       hovered[i] = on;
     });
     var busy = false;
@@ -425,7 +442,12 @@
   var talk = new Float32Array(3), speaking = [false, false, false], kick = [0, 0, 0];
   window.addEventListener("tokenz:speaking", function (e) {
     var i = e.detail && e.detail.index;
-    if (i >= 0 && i < 3) speaking[i] = !!e.detail.on;
+    if (i >= 0 && i < 3) {
+      speaking[i] = !!e.detail.on;
+      // (a tapped ball: held broken while it speaks, let go when it's done)
+      if (e.detail.on) spoke[i] = true;
+      else if (spoke[i]) { held[i] = 0; spoke[i] = false; }
+    }
   });
   window.addEventListener("tokenz:word", function (e) {
     var i = e.detail && e.detail.index;
