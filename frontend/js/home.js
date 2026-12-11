@@ -179,10 +179,9 @@
       if (background) box.classList.add("is-lit");
       methodBackgrounds[name] = background;
     });
-    // On a phone or in a narrow window the panels hold still while the page scrolls and carry on
-    // a moment after it stops: three moving WebGL panels at once made Three Methods scroll slowly
-    // on an iPhone, while still ones just move with the page
-    var narrowMq = window.matchMedia("(max-width: 800px), (hover: none) and (pointer: coarse)");
+    // The panels hold still while the page scrolls and carry on a moment after it stops: three
+    // moving WebGL panels at once made Three Methods scroll slowly (on an iPhone, and on a
+    // computer through the whole section), while still ones just move with the page
     var restTimer = 0;
     function restAll(on) {
       Object.keys(methodBackgrounds).forEach(function (name) {
@@ -190,7 +189,6 @@
       });
     }
     window.addEventListener("scroll", function () {
-      if (!narrowMq.matches) return;
       restAll(true);
       clearTimeout(restTimer);
       restTimer = setTimeout(function () { restAll(false); }, 200);
@@ -511,21 +509,20 @@
       if (holding()) event.preventDefault();
     }
 
-    // From where the FAQ locks to the end of the page, the wheel drags: each turn moves the page
-    // DRAG as far as usual while "SCROLL" grows, and DRAG_BARS while the bars fill, so both take
-    // a little more effort than the rest of the page
-    var DRAG = 0.85, DRAG_BARS = 0.9;
+    // How far a wheel turn goes in each stretch of Home, as a share of a usual turn. All 1: the
+    // whole page scrolls at the same, easy pace (slower stretches made it feel heavy and laggy).
+    // From where the FAQ locks to the end of the page: DRAG while "SCROLL" grows, DRAG_BARS while
+    // the bars fill
+    var DRAG = 1, DRAG_BARS = 1;
     // Through Three Methods' opening (the title rising letter by letter as the white page comes up,
-    // the paragraph lighting up, then the title leaving before the first method) the wheel goes a
-    // little slower, so it plays gently both ways
-    var DRAG_TITLE = 0.7;
+    // the paragraph lighting up, then the title leaving before the first method)
+    var DRAG_TITLE = 1;
     // And from What We Measure into the FAQ (the white rising over the last measure, the black
-    // page coming up with the questions, until the FAQ locks) a little slower too, so the questions
-    // come in gently
-    var DRAG_FAQ = 0.9;
+    // page coming up with the questions, until the FAQ locks)
+    var DRAG_FAQ = 1;
     // And through the warp jump at the top of Home (video-cursor.js), from the top until just
-    // before Three Methods' title, a little slower
-    var DRAG_DIVE = 0.7;
+    // before Three Methods' title
+    var DRAG_DIVE = 1;
     // How far a wheel turn goes here, for scroll-pace.js (which paces the wheel on every page):
     // 0 while the page holds, DRAG_TITLE through Three Methods' opening, DRAG_FAQ from the end of
     // What We Measure to the FAQ's lock, DRAG or DRAG_BARS after it, 1 elsewhere

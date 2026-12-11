@@ -13,11 +13,11 @@
 (function () {
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  var MAX_SPEED = 1.5;  // windows a second, at most
+  var MAX_SPEED = 3;  // windows a second, at most (high enough that a quick scroll never feels held back)
   // windows the page may still have to go after the wheel stops, at most: little, so the page
   // (and everything that follows it) moves only while the wheel does, settling a moment after
   var LEAD = 0.3;
-  var EASE = 120;       // ms: how quickly it catches most of the way up
+  var EASE = 90;        // ms: how quickly it catches most of the way up (quick, so it stops when the hand does)
   // A mouse wheel's click goes the same distance on every mouse and every system: NOTCH of the
   // window, however far the mouse's own settings would send it (Windows sends about 100px a click,
   // more when it's spun fast or its sensitivity is up; Firefox counts lines; each mouse differs).

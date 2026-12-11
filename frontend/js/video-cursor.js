@@ -144,12 +144,13 @@
     lineH.style.transform = "translateY(" + shownY.toFixed(1) + "px)";
     lineV.style.transform = "translateX(" + shownX.toFixed(1) + "px)";
   }
-  var revealed = false, mosaicFrame = 0;
-  // the mosaic copies the playing video, a few blocks across, every frame while the tile is pixelated
-  function drawMosaic() {
+  var revealed = false, mosaicFrame = 0, mosaicAt = 0;
+  // the mosaic copies the playing video, a few blocks across, while the tile is pixelated: 15 times
+  // a second is plenty for a few big blocks, and leaves the scroll more room
+  function drawMosaic(now) {
     mosaicFrame = 0;
     if (!box.classList.contains("is-dock") || revealed) return;
-    if (video.readyState >= 2) mosaicCtx.drawImage(video, 0, 0, MOSAIC_W, MOSAIC_H);
+    if (video.readyState >= 2 && !(now - mosaicAt < 66)) { mosaicAt = now; mosaicCtx.drawImage(video, 0, 0, MOSAIC_W, MOSAIC_H); }
     mosaicFrame = requestAnimationFrame(drawMosaic);
   }
   var next = document.querySelector(".home-next");
@@ -316,7 +317,7 @@
       root.classList.toggle("video-cursor-on", false);
       if (box.classList.contains("is-dock")) {
         box.classList.remove("is-dock", "is-revealed");
-        revealed = false; tileIn = null; badgeLast = null;
+        revealed = false; tileIn = null; badgeLast = null; tileKey = null;
         ["left", "top", "width", "height", "borderRadius", "transform", "clipPath", "transition", "opacity"].forEach(function (p) { mosaic.style[p] = ""; video.style[p] = ""; });
       }
       if (!video.paused) video.pause();
@@ -340,7 +341,7 @@
       return;
     }
     // back to being the cursor
-    tileIn = null; badgeLast = null;
+    tileIn = null; badgeLast = null; tileKey = null;
     if (filmFrom || video.style.width) {
       filmFrom = null;
       [video, mosaic].forEach(function (el) {
@@ -364,6 +365,9 @@
   // The tile follows the badge every frame (so it moves with the sidebar as it slides in or out),
   // and only once the badge has come to rest does the tile slide out from behind its right edge
   var tileFrame = 0, tileIn = null, badgeLast = null, badgeStill = 0;
+  // what the tile was last set to: it's only written again when something changed (most frames
+  // nothing has, and writing it anyway made the browser redo its styles every frame)
+  var tileKey = null;
   var TILE_IN = 450;   // ms for the tile to slide out
   function trackTile(now) {
     tileFrame = 0;
@@ -388,6 +392,9 @@
     // going out, the tile draws back behind the badge as far as the badge has left the window
     var out = tileIn === null ? 0 : clamp(-r.left / Math.max(1, r.width));
     e = Math.min(e, 1 - out);
+    var key = [r.right, r.bottom, tileW, tileH, e.toFixed(4), k > 0].join(",");
+    if (key === tileKey) { tileFrame = requestAnimationFrame(trackTile); return; }
+    tileKey = key;
     [video, mosaic].forEach(function (el) {
       el.style.transition = "none";
       el.style.left = (r.right + TILE_GAP).toFixed(1) + "px";
