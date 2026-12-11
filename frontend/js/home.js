@@ -1270,6 +1270,8 @@
     button.addEventListener("click", function (event) {
       event.preventDefault();
       var top = layoutTop(next);
+      // (on a phone the warp's script takes it there, slowly enough to see: home-dive-phone.js)
+      if (window.TokenzDiveTo && window.TokenzDiveTo(top)) return;
       window.scrollTo({ top: top, behavior: still ? "auto" : "smooth" });
     });
   }

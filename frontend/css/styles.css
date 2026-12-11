@@ -7269,7 +7269,9 @@ html.home-scroll .measure-title::before {
   }
 
   html.home-dive-ph .content.home.is-bare {
-    height: 115vh;
+    /* (how much there is to scroll between the first screen and Three Methods: long enough that the
+       warp follows the finger for a swipe or two) */
+    height: 180vh;
   }
 
   html.home-dive-ph .content.home.is-bare .home-intro {
@@ -7437,9 +7439,9 @@ html.home-scroll .measure-title::before {
     top: 50svh;
     left: 0;
     width: 100%;
-    /* (down to half a screen past the bottom, so it's still there through the warp) */
-    height: 100vh;
-    height: 100lvh;
+    /* (down to a third of a screen into Three Methods, so it's still there through the warp, 180vh) */
+    height: 165vh;
+    height: 165lvh;
     z-index: 13;
     pointer-events: none;
   }

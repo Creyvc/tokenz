@@ -108,10 +108,10 @@
     if (out) setClass("home-dive-moved", true);
     setClass("home-dive-out", out);
     var top = layoutTop(next) - y;
-    // (a shorter run than on a computer: Three Methods here rises from the bottom rather than
-    // waiting at the top, so it comes up, unseen, behind the warp, and is a quarter of the way up
-    // as the flash fills the window)
-    target = playing ? 0 : ease(clamp((y - 0.04 * H) / (0.36 * H)));
+    // (the warp takes most of a screen of scrolling, so it's the finger that flies through it; Three
+    // Methods comes up from the bottom, unseen, behind it, and is just into the window as the flash
+    // fills it. It has to end within the first screen's height: home-pixels.js stops drawing there)
+    target = playing ? 0 : ease(clamp((y - 0.04 * H) / (0.9 * H)));
     // (already past it, Three Methods at or above the top, after a jump down the page: no warp to
     // play, it's simply over)
     if (top <= 0 && target >= 1 && k < 1) {
@@ -137,55 +137,92 @@
     setClass("home-bar-light", light);
   }
 
-  // On a touch screen the page never comes to rest part-way through the warp, and a flick from the
-  // first screen never flies past Three Methods: as soon as the finger lifts anywhere between the
-  // two, the page glides on by itself (the browser's own smooth scroll, which also takes over from
-  // a flick's momentum) to Three Methods if the hand was going down, back to the top if it was
-  // going up. One glide, from one place, so nothing fights it (a CSS scroll snap here pulled the
-  // page back under a new touch, a glitch). Further down, the page scrolls as the browser does
+  // On a touch screen the finger scrolls through the warp, and a gentle swipe comes to rest in it
+  // like anywhere else on the page. The page only goes on by itself, at an even pace the eye can
+  // follow (pacedTo), where stopping would look wrong:
+  // - barely off the top (NEAR_TOP), it goes back to the top
+  // - once the light has started to fill the window (PAST), it goes on to Three Methods, or back to
+  //   the top if the hand was going up
+  // - a flick hard enough to fly past Three Methods is slowed to the same pace and stops there
+  // (no CSS scroll snap: it pulled the page back under a new touch)
   var touchScreen = window.matchMedia("(hover: none) and (pointer: coarse)");
-  // (which way it went is from where the finger first touched: the browser may nudge the page back a
-  // little by itself after the finger lifts, which isn't the way the hand was going)
-  var lastY = window.scrollY, dir = 0, fingers = 0, settleTimer = 0, fromY = null, gliding = null;
-  function between(y, stop) { return y > 1 && y < stop - 1; }
-  function glide() {
-    clearTimeout(settleTimer);
-    settleTimer = 0;
-    if (fingers || gliding != null || !on() || !touchScreen.matches || root.classList.contains("intro-play")) return;
-    var y = window.scrollY, stop = layoutTop(next);
-    if (!between(y, stop)) return;
-    var way = fromY != null && Math.abs(y - fromY) > 2 ? (y > fromY ? 1 : -1) : dir;
-    gliding = way < 0 ? 0 : stop;
-    window.scrollTo({ top: gliding, behavior: "smooth" });
+  var NEAR_TOP = 0.12, PAST = 0.55;   // windows scrolled
+  var PACE = 900;                     // ms for each window of the way
+  var lastY = window.scrollY, lastAt = 0, speed = 0;   // speed in px a ms, down is more than 0
+  var dir = 0, fingers = 0, settleTimer = 0, fromY = null, flung = false, glideFrame = 0;
+
+  function stopGlide() {
+    if (glideFrame) cancelAnimationFrame(glideFrame);
+    glideFrame = 0;
   }
-  window.addEventListener("scroll", function () {
-    var y = window.scrollY;
+  // Scrolls the page to `to`, quick at first (it takes over from a moving page) and easing out
+  function pacedTo(to) {
+    stopGlide();
+    clearTimeout(settleTimer);
+    flung = false;
+    var from = window.scrollY, began = 0;
+    var time = Math.min(1700, Math.max(450, Math.abs(to - from) / windowH() * PACE));
+    // (going down, never there before the warp has played out)
+    if (to > from) time = Math.max(time, (1 - k) / SPEED * 1000 + 250);
+    glideFrame = requestAnimationFrame(function step(now) {
+      began = began || now;
+      var p = Math.min(1, (now - began) / time);
+      window.scrollTo({ top: from + (to - from) * Math.sin(p * Math.PI / 2), behavior: "instant" });
+      glideFrame = p < 1 ? requestAnimationFrame(step) : 0;
+    });
+  }
+  function free() {
+    return !fingers && !glideFrame && flung && on() && touchScreen.matches && !root.classList.contains("intro-play");
+  }
+  // The finger is off and the page has stopped
+  function settle() {
+    if (!free()) return;
+    flung = false;
+    var y = window.scrollY, H = windowH(), stop = layoutTop(next);
+    if (y <= 1 || y >= stop - 1) return;
+    // (which way it went is from where the finger first touched: the browser may nudge the page
+    // back a little after the finger lifts, which isn't the way the hand was going)
+    var way = Math.abs(y - fromY) > 2 ? y - fromY : dir;
+    if (y < NEAR_TOP * H) pacedTo(0);
+    else if (y > PAST * H) pacedTo(way < 0 ? 0 : stop);
+  }
+  function settleSoon() {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settle, 140);
+  }
+  window.addEventListener("scroll", function (event) {
+    var y = window.scrollY, now = event.timeStamp, dt = now - lastAt;
     if (y !== lastY) dir = y > lastY ? 1 : -1;
-    lastY = y;
-    if (gliding != null) {
-      // (there, or as good as: the glide is over)
-      if (Math.abs(y - gliding) < 1) gliding = null;
-      return;
-    }
-    // the finger is off and the page is still moving (a flick's momentum): glide from here at once
-    if (!fingers && fromY != null) glide();
+    if (dt > 0) speed = dt > 100 ? 0 : 0.5 * speed + 0.5 * (y - lastY) / dt;
+    lastY = y; lastAt = now;
+    if (!free()) return;
+    var stop = layoutTop(next);
+    // (a flick runs on for about half a second's worth of its speed)
+    if (y > 1 && y < stop - 1 && speed > 0 && y + speed * 500 > stop - 0.25 * windowH()) pacedTo(stop);
+    else settleSoon();
   }, { passive: true });
   ["touchstart", "touchend", "touchcancel"].forEach(function (type) {
     window.addEventListener(type, function (e) {
       fingers = e.touches.length;
       if (type === "touchstart") {
         // (a new touch takes the page back from a glide)
-        if (fingers === 1) fromY = window.scrollY;
-        gliding = null;
+        if (fingers === 1) { fromY = window.scrollY; speed = 0; }
+        flung = false;
+        stopGlide();
         clearTimeout(settleTimer);
-        settleTimer = 0;
         return;
       }
-      // lifted with no momentum (a slow drag): the glide starts a moment later, unless a flick's
-      // momentum starts it first
-      if (!fingers) { clearTimeout(settleTimer); settleTimer = setTimeout(glide, 90); }
+      // (a tap doesn't count: only a finger that moved the page)
+      if (!fingers && fromY != null && Math.abs(window.scrollY - fromY) > 2) { flung = true; settleSoon(); }
     }, { passive: true });
   });
+
+  // Explore (home.js) goes down at the same pace, so the warp has time to play
+  window.TokenzDiveTo = function (to) {
+    if (!on() || !touchScreen.matches) return false;
+    pacedTo(to);
+    return true;
+  };
 
   window.addEventListener("scroll", function () { update(); barTone(); }, { passive: true });
   window.addEventListener("resize", function () { update(); barTone(); });
