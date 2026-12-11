@@ -3560,6 +3560,11 @@ html.home-box-waiting .home-panel {
   font-size: 12px;
 }
 
+/* Where the prompt goes, under the models: darker than the other notes, so it's seen */
+.wb-ai-sent {
+  color: #5c5c5c;
+}
+
 /* The AI rewrite's result: one card per model, side by side (one, two or three across) */
 .wb-candidates {
   display: grid;

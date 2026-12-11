@@ -1065,7 +1065,9 @@
   });
 
   // The AI rewrite asks each model on its own, so a quick model's rewrite shows at once and a slow
-  // one fills in when it lands. The run is kept for Results once both have answered.
+  // one fills in when it lands. The run is kept for Results once they've all answered. On this
+  // computer they're asked together. The public engine runs one rewrite at a time and turns the rest
+  // away (still counting them), so online they're asked one after another, Google's slower one last.
   function runAi(text, encoding, sig, started, clearsAtStart, form0) {
     var rows = chosenAiModels();
     var answers = {};
@@ -1099,8 +1101,8 @@
         }
       });
     }
-    rows.forEach(function (row) {
-      api.optimize({ text: text, encoding: encoding, models: [row.key] }).then(function (reply) {
+    function ask(row) {
+      return api.optimize({ text: text, encoding: encoding, models: [row.key] }).then(function (reply) {
         answers[row.key] = reply.candidates[0];
         meta.original_tokens = reply.original_tokens;
         meta.note = reply.note;
@@ -1131,7 +1133,19 @@
         // Wait for a token count before the first drawing, unless nothing more is coming
         if (meta.original_tokens != null || !left) draw();
       });
-    });
+    }
+    if (!api.hosted) return rows.forEach(ask);
+    var queue = rows.filter(function (row) { return AI_PROVIDERS[row.key] !== "gemini"; })
+      .concat(rows.filter(function (row) { return AI_PROVIDERS[row.key] === "gemini"; }));
+    (function next() {
+      if (!queue.length) return;
+      // Cleared while it ran: the models not asked yet aren't asked
+      if (clears !== clearsAtStart) {
+        running = false;
+        return render();
+      }
+      ask(queue.shift()).then(next);
+    })();
   }
 
   function aiLabel(candidate) {

@@ -63,9 +63,15 @@ Scripts (all in `js/`):
   (`renderLimit`) says when it works again and Run stays off until then. It's remembered in
   `tokenz_ai_limit` (localStorage). The wait is read from the engine's message, so if the wording in
   `check_limits` (web_api.py) changes, change `reachLimit` too.
+- Every page starts with a Content-Security-Policy `<meta>`: scripts only from `js/` (no inline
+  scripts or `onclick=` attributes), and nothing from outside except Google Fonts and the engine.
+  A new outside address (or a moved engine) must be added to it in all five pages, or the browser
+  blocks it. Its sha256 is VS Code Live Server's auto-refresh script; if a Live Server update stops
+  the auto-refresh, that hash needs updating (the browser's console prints the new one).
 - `results.js`: reads `tokenz_runs` for the Results chart and table, showing only the most recent
   prompt's runs; never calls the engine.
-- Compare's third method, **AI rewrite**, calls `/api/optimize` once per ticked model (Qwen and GPT-OSS
+- Compare's third method, **AI rewrite**, calls `/api/optimize` once per ticked model, one
+  after another online (the public engine runs one at a time) and together locally (Qwen and GPT-OSS
   120B on Groq, Gemini on Google, through `backend/optimizer/`), so each card shows as it lands. It's the only option that sends the prompt off the computer, so its
   section says so and shows the setup status from `/api/health`. It never re-runs by itself. Its run
   stores the shortest accepted rewrite as `result`, so Results charts it like the other two.
