@@ -4907,6 +4907,15 @@ html.home-scroll .faq-word.is-compare span {
   }
 }
 
+/* On a phone the title fills the screen from edge to edge (16px kept at each side): "What We", its
+   widest line, is about 4.1 times the font size across */
+@media (max-width: 600px) {
+  .measure-title {
+    font-size: calc((100vw - 32px) / 4.12);
+    line-height: 0.94;
+  }
+}
+
 html.home-scroll .home-track {
   position: sticky;
   top: 0;

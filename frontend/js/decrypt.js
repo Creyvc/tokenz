@@ -26,6 +26,18 @@
     return pool.charAt(Math.floor(Math.random() * pool.length));
   }
 
+  // How big the piece is drawn (1 as laid out): on a phone the measures out of the middle of the
+  // screen are drawn at half size, so a letter measured there comes out half as wide as it is, and
+  // the letters would be packed on top of each other once it's at full size
+  function drawnScale(block) {
+    var probe = make("span", "");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:100px;height:1px";
+    block.append(probe);
+    var scale = probe.getBoundingClientRect().width / 100;
+    probe.remove();
+    return scale > 0 ? scale : 1;
+  }
+
   // How wide each character is in this piece's font, in em
   function charWidths(block, size) {
     var probe = make("span", "");
@@ -63,19 +75,27 @@
     });
     block.textContent = "";
     block.append(make("span", "decrypt-label", text), shown);
-    var size = parseFloat(getComputedStyle(block).fontSize) || 16;
+    // (the font size as drawn, like the widths below)
+    var size = (parseFloat(getComputedStyle(block).fontSize) || 16) * drawnScale(block);
     var widths = letters.map(function (span) { return span.getBoundingClientRect().width / size; });
     // Each letter only shuffles through characters close to its own width, so a wide M never
-    // lands in the slot of a narrow i and spills over its neighbours
+    // lands in the slot of a narrow i and spills over its neighbours: hardly any wider, and not
+    // much narrower (when too few fit, the few closest in width)
     var options = charWidths(block, size);
     var pools = {};
     letters.forEach(function (span, i) {
       var key = widths[i].toFixed(2);
       if (!pools[key]) {
         var fit = CHARS.split("").filter(function (letter) {
-          return Math.abs(options[letter] - widths[i]) <= Math.max(0.08, widths[i] * 0.25);
+          var over = options[letter] - widths[i];
+          return over <= 0.02 && -over <= Math.max(0.08, widths[i] * 0.25);
         });
-        pools[key] = fit.length > 2 ? fit.join("") : CHARS;
+        if (fit.length < 3) {
+          fit = CHARS.split("").sort(function (a, b) {
+            return Math.abs(options[a] - widths[i]) - Math.abs(options[b] - widths[i]);
+          }).slice(0, 4);
+        }
+        pools[key] = fit.join("");
       }
       span.pool = pools[key];
       span.style.width = widths[i].toFixed(4) + "em";

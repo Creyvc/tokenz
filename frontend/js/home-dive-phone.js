@@ -131,8 +131,9 @@
     if (!bar || !narrow.matches) { setClass("home-bar-light", false); return; }
     var mid = bar.getBoundingClientRect().height / 2;
     var light = whites.some(function (el) {
-      var r = el.getBoundingClientRect();
-      return r.top <= mid && r.bottom > mid;
+      // (by the layout, not as drawn: Three Methods is a little smaller while it fades in)
+      var top = layoutTop(el) - window.scrollY;
+      return top <= mid && top + el.offsetHeight > mid;
     }) || (on() && k >= 0.76 && hole.style.opacity !== "0");
     setClass("home-bar-light", light);
   }
