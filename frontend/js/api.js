@@ -36,7 +36,11 @@
     return fetch(path, options).finally(function () { clearTimeout(timer); }).then(
       function (response) {
         return response.json().catch(function () { return {}; }).then(function (data) {
-          if (!response.ok) throw failure(data.error || "The engine couldn't handle that request.");
+          if (!response.ok) {
+            var error = failure(data.error || "The engine couldn't handle that request.");
+            error.status = response.status;  // (429: a limit was reached)
+            throw error;
+          }
           return data;
         });
       },

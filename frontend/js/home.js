@@ -344,7 +344,7 @@
     // "What We Measure", and the black page that comes up over it once it's done
     var end = document.querySelector(".home-end");
     var endCover = document.querySelector(".home-cover");
-    var faqList = endCover ? endCover.querySelector(".qa-list, .faq-list") : null;
+    var faqList = endCover ? endCover.querySelector(".qa-list") : null;
     // The FAQ can be taller than the window: it scrolls up until its bottom meets the bottom of
     // the window, and only then holds, so everything that waits for its lock waits that much
     // longer (faqExtra), and its page is that much longer for the bars
@@ -699,7 +699,6 @@
       });
     }
     var slide = { start: 0, step: 0, hold: 0, move: 0, gap: 0, tail: 0 };
-    var CLEAR = 270;  // px from the window's left where a panel's text may start: past the sidebar's fade
     var GLIDE = 110;  // ms the row takes to catch most of the way up with the scroll
     // (Three Methods glides a little longer, so wheel steps melt into one smooth swipe; still only
     // ever where the scroll has taken it)
@@ -717,31 +716,6 @@
       travel = slide.start + Math.max(0, boxes.length - 1) * (slide.hold + slide.move) + slide.hold;
       next.style.height = (window.innerHeight + travel + slide.tail) + "px";
       exitLines = -1;  // the text may have rewrapped
-    }
-
-    // Where the row is and how big each panel is, after scrolling `at` px into the slide
-    function place(at) {
-      var sizes = boxes.map(function () { return 0; });
-      var x;
-      if (at < slide.start) {
-        var t = ease(at / slide.start);
-        x = t * slide.start;
-        sizes[0] = t;
-      } else {
-        var rest = at - slide.start, each = slide.hold + slide.move;
-        var i = Math.min(Math.floor(rest / each), boxes.length - 1);
-        var into = rest - i * each;
-        if (i >= boxes.length - 1 || into < slide.hold) {
-          x = slide.start + i * slide.step;
-          sizes[i] = 1;
-        } else {
-          var handover = ease((into - slide.hold) / slide.move);
-          x = slide.start + (i + handover) * slide.step;
-          sizes[i] = 1 - handover;
-          sizes[i + 1] = handover;
-        }
-      }
-      return { x: x, sizes: sizes };
     }
 
     // The services stage (.svc, styles.css): where the row of names is, as a number (0 on the
@@ -914,7 +888,6 @@
       }
       textGone = gone;
       if (next) {
-        var slideStart = next.offsetTop;
         // Arriving at the FAQ's lock on the way down, the page holds with "SCROLL" still small
         if (end && endCover) {
           var lockAt = endCover.offsetTop + faqExtra();

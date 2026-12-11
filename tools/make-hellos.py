@@ -1,7 +1,7 @@
 """Make the About page's spoken hellos with ElevenLabs, once, as small .mp3 files.
 
 The site never talks to ElevenLabs and never holds the key: this script makes the files and the
-page plays them (frontend/hello.js), falling back to the browser's own voices if a file is missing.
+page plays them (frontend/js/hello.js), falling back to the browser's own voices if a file is missing.
 
     python3 tools/make-hellos.py            # makes any that are missing
     python3 tools/make-hellos.py --again    # makes all three again (e.g. after changing a voice)

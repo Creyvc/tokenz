@@ -7,22 +7,21 @@
   <meta name="theme-color" content="#000000" media="(max-width: 800px), (hover: none) and (pointer: coarse)">
   <title>Tokenz</title>
   <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
-  <script src="js/reload.js?v=20261211-29"></script>
-  <script src="js/page-transition.js?v=20261211-29"></script>
-  <script src="js/desktop-only.js?v=20261211-29"></script>
-  <script src="js/scroll-pace.js?v=20261211-29" defer></script>
-  <script src="js/nav-roll.js?v=20261211-29" defer></script>
-  <script src="js/intro.js?v=20261211-29"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261211-29">
-  <script src="js/consent.js?v=20261211-29" defer></script>
-  <script src="js/modal.js?v=20261211-29" defer></script>
-  <script src="js/grainient.js?v=20261211-29" defer></script>
-  <script src="js/decrypt.js?v=20261211-29" defer></script>
-  <script src="js/home.js?v=20261211-29"></script>
-  <script src="js/home-warp.js?v=20261211-29" defer></script>
-  <script src="js/video-cursor.js?v=20261211-29" defer></script>
-  <script src="js/home-dive-phone.js?v=20261211-29" defer></script>
-  <script src="js/home-pixels.js?v=20261211-29" defer></script>
+  <script src="js/reload.js?v=20261211-31"></script>
+  <script src="js/page-transition.js?v=20261211-31"></script>
+  <script src="js/scroll-pace.js?v=20261211-31" defer></script>
+  <script src="js/nav-roll.js?v=20261211-31" defer></script>
+  <script src="js/intro.js?v=20261211-31"></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261211-31">
+  <script src="js/consent.js?v=20261211-31" defer></script>
+  <script src="js/modal.js?v=20261211-31" defer></script>
+  <script src="js/grainient.js?v=20261211-31" defer></script>
+  <script src="js/decrypt.js?v=20261211-31" defer></script>
+  <script src="js/home.js?v=20261211-31"></script>
+  <script src="js/home-warp.js?v=20261211-31" defer></script>
+  <script src="js/video-cursor.js?v=20261211-31" defer></script>
+  <script src="js/home-dive-phone.js?v=20261211-31" defer></script>
+  <script src="js/home-pixels.js?v=20261211-31" defer></script>
 </head>
 <body>
   <div class="intro" aria-hidden="true"></div>
@@ -47,15 +46,14 @@
     </div>
   </header>
 
-  <!-- is-bare: the first screen is kept empty and white for now (its sentence, headline, TOKENZ
-       and gradient are hidden, styles.css; home.js skips what only they needed). Remove the
-       class to bring them back -->
+  <!-- is-bare: the first screen is the violet pixel band on black (home-pixels.js) with the sentence,
+       headline and buttons over it; the big TOKENZ and its gradient (.home-panel) are hidden
+       (styles.css), and home.js skips what only they needed. Remove the class to bring them back -->
   <main class="content home is-bare">
     <div class="home-intro">
       <p class="home-lede">Tokenz trims the extra words out of a prompt before you send it to an AI, so it uses fewer tokens.</p>
       <p class="home-headline"><span><span class="hl-times">Shorter</span> <span class="hl-gothic">prompts,</span></span> <span><span class="hl-serif">Same</span> <span class="hl-pixel">request.</span></span></p>
-      <!-- Explore: down to Three Methods (home.js); Compare: the Compare page. On Home the cursor is
-           a video box that grows into the promo on scrolling (video-cursor.js) -->
+      <!-- Explore: down to Three Methods (home.js); Compare: the Compare page -->
       <div class="home-actions">
         <a class="wb-primary" href="compare.html">Compare</a>
         <a class="wb-secondary" href="#methods" data-explore>Explore</a>
@@ -157,7 +155,7 @@
     <div class="faq">
       <!-- The FAQ (styles.css, .qa-*): a big headline on the left; on the right the six
            questions, one under another, each with its number in the middle and its question and
-           answer to the right. The old list is kept in docs/home-faq.html -->
+           answer to the right -->
       <div class="qa-head">
         <h2 class="qa-title">Questions,<br><span class="qa-accent">answered.</span></h2>
       </div>

@@ -383,10 +383,7 @@
   var PAUSE = -150;      // the letters start forming this long before the row has fully settled
   var OPENING_PACE = 1.25; // stretches just the opening above (1 = as written, bigger = slower)
 
-  // Each stage below starts slightly before the one before it finishes (BEAT is negative), so
-  // the whole thing flows without stopping. Change a duration and everything after it moves
-  // along with it.
-  var BEAT = -80;
+  // Change a duration and everything after it moves along with it.
   var TO_LETTERS = 750;  // boxes become T O K E N Z with square corners, from the middle outwards
   var LETTER_STAGGER = 80;
   var MORPH_TIME = 650;

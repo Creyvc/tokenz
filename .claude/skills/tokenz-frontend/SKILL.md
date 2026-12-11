@@ -59,6 +59,10 @@ Scripts (all in `js/`):
   finished run also goes into `tokenz_history` (newest first, up to 30) for the History box under
   the result, where clicking one brings back its prompt, settings and result. Clear empties the
   box, the result and `tokenz_runs`, but not History; "Clear history" empties that.
+  When the engine answers an AI rewrite with 429 (a limit reached), the notice above the models
+  (`renderLimit`) says when it works again and Run stays off until then. It's remembered in
+  `tokenz_ai_limit` (localStorage). The wait is read from the engine's message, so if the wording in
+  `check_limits` (web_api.py) changes, change `reachLimit` too.
 - `results.js`: reads `tokenz_runs` for the Results chart and table, showing only the most recent
   prompt's runs; never calls the engine.
 - Compare's third method, **AI rewrite**, calls `/api/optimize` once per ticked model (Qwen and GPT-OSS
@@ -84,27 +88,29 @@ Scripts (all in `js/`):
 
 ## Scripts and what each page loads
 
-Every page's `<head>` loads, in this order:
+Every page's `<head>` loads, in this order (each with its version tag, below):
 
-```html
-<script src="js/reload.js"></script>
-<link rel="stylesheet" href="css/styles.css">
-<script src="js/consent.js" defer></script>
-<script src="js/modal.js" defer></script>
-```
+1. `reload.js`, `page-transition.js` (not deferred: ready before the first paint)
+2. `scroll-pace.js` (not on How it works), `nav-roll.js` (both deferred)
+3. `intro.js` (Home only, not deferred)
+4. `css/styles.css`
+5. `consent.js`, `modal.js` (deferred), then the page's own scripts:
+   - Home: `grainient.js`, `decrypt.js`, `home.js`, `home-warp.js`, `video-cursor.js`,
+     `home-dive-phone.js`, `home-pixels.js`
+   - Compare: `video-cursor.js`, `api.js`, `wake-slider.js`, `compare.js`
+   - Results: `video-cursor.js`, `results.js`
+   - How it works: `video-cursor.js`, `how-diagram.js`
+   - About: `video-cursor.js`, `orbs.js`, `hello.js`
 
-`index.html` also loads `intro.js`, straight after `reload.js`, then `grainient.js` (deferred)
-and `home.js` (not deferred, so it can hide Home's text before the first paint) after `modal.js`.
+`home.js` isn't deferred, so it can hide Home's text before the first paint. What each does is
+written at the top of its file; the ones that need more explaining:
 
 - Every page loads its scripts and stylesheet with a version tag (`js/home.js?v=20261210`), so
   browsers (Safari above all) fetch fresh copies after a release instead of keeping old ones for
   up to 10 minutes. When a release changes any script or styles.css, change the tag in all five
   pages to the day's date, with -2, -3... for a second or third release that day (one sed over
   the `?v=` values).
-- `desktop-only.js` (every page, in `<head>`): both its notices are switched off. Phones and tablets
-  get the site in its narrow layouts (`DEVICE_CHECK = false`; on, they'd get the "Desktop only"
-  notice, the academic notice's terminal window, `.desk-notice`), and a desktop window of any size
-  shows it (`WINDOW_CHECK = false`, the "Full window only" notice). A desktop window made narrow gets the narrow layouts:
+- Phones and tablets get the site in its narrow layouts, and so does a desktop window made narrow:
   `@media (max-width: 800px), (hover: none) and (pointer: coarse)` (and the 900/700/600px steps the
   same way), a bar across the top instead of the sidebar, one column. The desktop-only blocks are
   `(min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine)`, matched by
@@ -112,26 +118,35 @@ and `home.js` (not deferred, so it can hide Home's text before the first paint) 
   Narrow, the first screen fills the window under the bar (`--bar-h`), and Home's warp dive into
   Three Methods is home-dive-phone.js instead (`html.home-dive-ph`: a taller Home, the first screen
   sticky, Three Methods rising out of the white rather than held in place by script, which shakes
-  under a finger). Both draw the warp with home-warp.js (`TokenzWarp.paint`), loaded before them. Screenshots at a size other than the screen's need the screen
-  faked too (the test browser makes the screen the window's size).
+  under a finger). Both draw the warp with home-warp.js (`TokenzWarp.paint`), loaded before them.
+- `home-dive-phone.js` also runs the rest of Home's narrow layout: how far there is to scroll through
+  the warp (180vh in styles.css) and the paced glide to Three Methods (`PACE`, no CSS scroll snap: it
+  pulled the page back under a new touch); which measure and question is picked out in the middle of
+  the screen; the white page turning black before the FAQ (`.home-night`); the glass bar's tone.
+- iPhone Safari's floating bar shows the page through it: anything that covers the whole screen must
+  reach under it (100lvh, not the window's height; see `fullHeight` in page-transition.js), and a
+  pinned full-screen box at the bottom edge turns the bar solid (`.see-through` in styles.css).
+- Every page carries `<meta name="color-scheme" content="only light">`, so Edge's auto dark mode
+  doesn't repaint it.
 - `scroll-pace.js`: paces the wheel. Every mouse-wheel click scrolls the same 12% of the window on
-  any mouse or system; trackpad steps pass as they are. Pages slow it with `TokenzScrollPace()`.
+  any mouse or system; trackpad steps pass as they are, up to 3 windows a second. Home can slow or hold
+  it with `TokenzScrollPace()`; its slower stretches are all set to 1 (the owner found them laggy).
 - `reload.js`: refreshing any page (Cmd+R) starts over like a fresh visit: back to Home, intro
   and cookie banner again.
 - `intro.js`: Home only, once per visit. The academic-project notice, then the TOKENZ animation.
 - `consent.js`: the cookie banner. Uses cookies, or local storage when opened from disk.
 - `modal.js`: the Info and Cookies windows. Their text lives in its `CONTENT` object.
 - `grainient.js`: React Bits' Grainient (a drifting grainy gradient the cursor drags like paint)
-  without React, as `Grainient(element, options)`; the options are the component's props.
-- `home.js`: Home only. Puts Grainient in `.home-panel` after the intro has finished, and plays the
-  text mask animation (from olivierlarose/text-mask-animation) on the sentence and headline: each
-  line rises from behind a mask, 0.75s, 0.075s apart, a quarter of a second after the intro uncovers the page.
-  It also runs Home's scroll effect (over 800px wide, not for reduced motion): TOKENZ slides out of its
-  mask, the panel's clip widens until the gradient fills the window (over the sidebar), and the text
-  draws together. A white copy of the text inside the panel shows only where the gradient is. The
-  sidebar stays on top throughout: a white copy of it (`.nav-copy`, inert, hidden from screen readers,
-  its dot without the page-switch name) shows where the gradient is behind it, and the real sidebar
-  is masked (not clipped, so its links stay clickable) everywhere else.
+  without React, as `Grainient(element, options)`; the options are the component's props. It's the
+  moving colour in Three Methods' panels, held still while the page scrolls (`rest`).
+- `home.js`: Home only. Plays the text mask animation (from olivierlarose/text-mask-animation) on the
+  sentence and headline: each line rises from behind a mask, 0.75s, 0.075s apart. It also runs Home's
+  scroll effects (over 800px wide, not for reduced motion): Three Methods, What We Measure and the FAQ.
+  The sidebar stays on top throughout: a white copy of it (`.nav-copy`, inert, hidden from screen
+  readers, its dot without the page-switch name) shows where the page behind it is dark.
+- `home-pixels.js`: Home's first screen, the violet pixel band on black with its streaming token numbers.
+- The first screen's older look (the big TOKENZ on a gradient, `.home-panel`) is switched off by
+  `is-bare` on Home's `<main>`.
 
 ## The sidebar is copied into every page
 
@@ -148,7 +163,7 @@ the links don't shift when one becomes active.
 ### Adding a page
 
 1. Copy an existing page such as `how-it-works.html`, and change its `<title>` to
-   `Name · Tokenz`.
+   `Name | Tokenz` (the site uses a vertical bar, never a dot, between words).
 2. Move `class="active"` and the `<span class="nav-dot"></span>` to the new page's link.
 3. Add the new link to the nav in every other page, in the same position.
 4. Put the content in `<main class="content">`, and its styles at the end of `css/styles.css`.
@@ -165,9 +180,9 @@ grey, and never get the dot.
 - **"the banner" / bottom-left logo**: `.tz-lockup`, the tall black badge at the bottom of the
   sidebar, touching the screen's left edge: white mark on top, "Tokenz | Token saver" turned to
   read upwards. Hidden on narrow screens.
-- **the Home box**: `.home-panel`, a rounded panel pinned to the right of Home (from 60% across,
-  20px in from the top, right and bottom), holding the Grainient background. Full width under
-  the top bar at 800px and below.
+- **the glass bar / header** (phones, tablets, narrow windows): the same `.nav`, a floating rounded
+  bar across the top; dark glass over black, light over white (`home-bar-light`).
+- **the warp**: the stars between Home's first screen and Three Methods.
 - **the cookie banner**: `.consent`, bottom right, built by `consent.js`.
 - **the windows**: Info and Cookies, `.modal`, built by `modal.js`.
 

@@ -9,13 +9,14 @@
   // Every finished run this visit, newest first, with the form as it was when it ran
   var HISTORY_KEY = "tokenz_history";
   var HISTORY_MAX = 30;
+  var LIMIT_KEY = "tokenz_ai_limit";
   var LEVEL_NAMES = { conservative: "1 | Conservative", balanced: "2 | Balanced", aggressive: "3 | Aggressive", maximum: "4 | Maximum" };
   var NAMES = { nlp: "NLP", tfidf: "TF-IDF", ai: "AI rewrite" };
   // Names for the AI models; the engine's health check sends the same ones with each model
   var AI_LABELS = { qwen: "Qwen | Groq", gemini_flash: "Gemini Flash | Google", gpt_oss_120b: "GPT-OSS 120B | Groq" };
   var AI_PROVIDERS = { qwen: "groq", gemini_flash: "gemini", gpt_oss_120b: "groq" };
   var AI_STATES = { accepted: ["Shorter", "review_required"], rejected: ["Original kept", "unchanged"],
-    failed: ["Couldn't run", "error"], running: ["Still working…", "running"] };
+    failed: ["Couldn't run", "error"], limited: ["Limit reached", "unchanged"], running: ["Still working…", "running"] };
   var OUTCOMES = { review_required: "Needs review", unchanged: "Original kept", error: "Couldn't run", running: "Working…" };
   // The engine's warnings, in plainer words. Anything not listed is shown as the engine wrote it.
   var NOTE_TEXT = {
@@ -43,7 +44,8 @@
     prompt: find("prompt"), composer: find("composer"), promptTokens: find("prompt-tokens"), runWhy: find("run-why"), clear: find("clear"),
     least: find("budget-least"), share: find("budget-share"), shortcut: find("shortcut"),
         nlp: document.querySelector('[data-for="nlp"]'), tfidf: document.querySelector('[data-for="tfidf"]'),
-    ai: document.querySelector('[data-for="ai"]'), aiStatus: find("ai-status"),
+    ai: document.querySelector('[data-for="ai"]'), aiStatus: find("ai-status"), aiLimit: find("ai-limit"),
+    aiLimitTitle: find("ai-limit-title"), aiLimitText: find("ai-limit-text"),
     sentences: find("sentences"), budget: find("budget"),
     suggest: find("suggest"), problems: find("problems"),
     phrases: find("phrases"), phrasesSection: find("phrases-section"), run: find("run"), runLabel: find("run-label"), runHelp: find("run-help"),
@@ -301,6 +303,62 @@
     });
   }
 
+  // The AI rewrite's limits. The public engine allows each visitor so many rewrites an hour, and the
+  // whole site so many a day; past that it answers 429. It's remembered on this device until it
+  // lifts, so the notice is still there after a reload: { kind: "visitor" or "site", most, until }
+
+  var aiLimit = null;
+  try { aiLimit = JSON.parse(localStorage.getItem(LIMIT_KEY)); } catch (e) {}
+
+  // The limit in force, or null once it has lifted
+  function limitNow() {
+    if (aiLimit && !(aiLimit.until > Date.now())) {
+      aiLimit = null;
+      try { localStorage.removeItem(LIMIT_KEY); } catch (e) {}
+    }
+    return aiLimit;
+  }
+
+  // Reads the engine's message (web_api.py, check_limits): the wait is in its words only, because
+  // a browser can't read the Retry-After header from another address
+  function reachLimit(message) {
+    var site = /for everyone/.test(message);
+    var wait = /in (a|\d+) minutes?/.exec(message);
+    var most = /(\d+) times/.exec(message);
+    // The engine rounds to the nearest minute: half a minute more is never too soon. The site's
+    // daily limit comes without a time, so Run comes back on hourly (a refused try costs nothing)
+    var mins = site ? 60 : !wait ? 10 : wait[1] === "a" ? 1 : Number(wait[1]);
+    aiLimit = { kind: site ? "site" : "visitor", most: most ? Number(most[1]) : null,
+      until: Date.now() + mins * 60000 + 30000 };
+    try { localStorage.setItem(LIMIT_KEY, JSON.stringify(aiLimit)); } catch (e) {}
+  }
+
+  function limitWait(limit) {
+    if (limit.kind === "site") return "tomorrow";
+    var mins = Math.max(1, Math.floor((limit.until - Date.now()) / 60000));
+    return "in " + (mins === 1 ? "a minute" : mins + " minutes");
+  }
+
+  // The notice above the models, its minutes counting down while it's open
+  var limitTimer = null;
+  function renderLimit() {
+    var limit = limitNow();
+    clearTimeout(limitTimer);
+    el.aiLimit.hidden = !limit;
+    if (!limit) return;
+    limitTimer = setTimeout(render, Math.min(15000, limit.until - Date.now() + 50));
+    var title = limit.kind === "site" ? "The AI rewrite has reached today's limit" : "You've reached the AI rewrite limit";
+    var text = (limit.kind === "site" ? "Everyone's rewrites for today are used up." :
+      limit.most ? "You can use it " + limit.most + " times an hour, and each model you tick counts as one." :
+        "You've used all your rewrites for now.") +
+      " Try again " + limitWait(limit) + ". NLP and TF-IDF still work.";
+    // (only when they change, so a screen reader doesn't repeat them)
+    if (el.aiLimitTitle.textContent !== title) el.aiLimitTitle.textContent = title;
+    if (el.aiLimitText.textContent !== text) el.aiLimitText.textContent = text;
+  }
+
+  find("ai-limit-nlp").addEventListener("click", function () { switchMethod("nlp"); });
+
   // Sentence preflight for TF-IDF (it also counts the prompt's tokens)
 
   // The sentence most likely to be the main task: of those the engine reads as a request or
@@ -508,6 +566,7 @@
     if (state.method === "nlp") return "";
     if (state.method === "ai") {
       if (!aiStatus || !aiStatus.available) return "Set up Groq and Gemini first (above).";
+      if (limitNow()) return "AI rewrite limit reached. Try again " + limitWait(aiLimit) + ".";
       return chosenAiModels().length ? "" : "Tick at least one model.";
     }
     if (!plan) return "Reading your sentences…";
@@ -530,6 +589,7 @@
     el.ai.hidden = state.method !== "ai";
     el.phrasesSection.hidden = state.method === "ai";
     if (state.method === "ai") {
+      renderLimit();
       renderAiStatus();
       syncAiModels();
     }
@@ -1010,7 +1070,7 @@
     var rows = chosenAiModels();
     var answers = {};
     var meta = { original_tokens: null, note: "" };
-    var left = rows.length, offline = 0, scrolled = false, latest = null;
+    var left = rows.length, offline = 0, limited = 0, scrolled = false, latest = null;
     function draw() {
       var reply = { encoding: encoding, note: meta.note, original_tokens: meta.original_tokens,
         candidates: rows.map(function (row) {
@@ -1046,12 +1106,27 @@
         meta.note = reply.note;
       }, function (error) {
         if (error.offline) offline++;
-        answers[row.key] = { key: row.key, provider: AI_PROVIDERS[row.key], model: row.model, status: "failed", checks: [], error: error.message };
+        if (error.status === 429) {
+          limited++;
+          reachLimit(error.message);
+        }
+        answers[row.key] = { key: row.key, provider: AI_PROVIDERS[row.key], model: row.model,
+          status: error.status === 429 ? "limited" : "failed", checks: [], error: error.message };
       }).then(function () {
         left--;
         if (offline === rows.length) {
           running = false;
           return setEngine(false);
+        }
+        // No model was asked: there's no result to show or keep, only the notice about the limit
+        if (limited === rows.length) {
+          return whenShown(started, false, function () {
+            running = false;
+            render();
+            if (state.method !== "ai") return;
+            var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            el.aiLimit.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" });
+          });
         }
         // Wait for a token count before the first drawing, unless nothing more is coming
         if (meta.original_tokens != null || !left) draw();
@@ -1280,6 +1355,8 @@
         body.append(make("p", "wb-help", "Waiting for its answer…"));
       } else if (candidate.status === "rejected") {
         body.append(make("p", "wb-help", "Rejected, so the original is kept: " + candidate.checks.join(" ")));
+      } else if (candidate.status === "limited") {
+        body.append(make("p", "wb-help", "You reached the AI rewrite limit, so this model wasn't asked. Run it again once the limit lifts."));
       } else {
         // The optimizer's timeout wording, in plainer words for the website's 30-second limit
         var timedOut = /timed out/i.test(candidate.error || "");

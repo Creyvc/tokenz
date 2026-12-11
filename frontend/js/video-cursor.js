@@ -26,12 +26,6 @@
   var still = window.matchMedia("(prefers-reduced-motion: reduce)");
   if (!fine.matches || still.matches) return;
 
-  var CLICKABLE = "a[href], button, [role='button'], summary, label, input, select, textarea";
-  // Nearing these, the normal cursor comes back a little before the pointer reaches them, so the
-  // box never covers them: Explore and Compare, and the cookie banner (its buttons and link)
-  var NEAR = ".home-actions a, .consent";
-  var NEAR_PX = 40;
-  var BOX_W = 240, BOX_H = 135, RADIUS = 0;
   var MOSAIC_W = 24, MOSAIC_H = 14;   // the pixelated tile is drawn this small, then scaled up
   var TILE_GAP = 12;                  // the space between the badge and the tile
   var TILE_OF_BADGE = 0.42;           // the tile's height, as a share of the badge's
@@ -233,21 +227,11 @@
   var wide = window.matchMedia("(min-width: 801px) and (hover: hover), (min-width: 801px) and (pointer: fine)");
   function diving() { return onHome && wide.matches; }
 
-  var x = -500, y = -500, shownX = x, shownY = y, inside = false, overClickable = false, frame = 0;
+  var x = -500, y = -500, shownX = x, shownY = y, inside = false, frame = 0;
   var filmFrom = null;    // where the box starts growing from (the cursor, or the middle)
-
-  function nearAny() {
-    return Array.prototype.some.call(document.querySelectorAll(NEAR), function (el) {
-      var r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return false;
-      var dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
-      return Math.hypot(dx, dy) < NEAR_PX;
-    });
-  }
 
   var clamp = function (v) { return Math.min(1, Math.max(0, v)); };
   var ease = function (k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
-  var lerp = function (a, b, k) { return a + (b - a) * k; };
 
   // ---- the first screen's text masking out, each piece behind its own bottom edge ----
   function maskOut(scrollY, H) {
@@ -427,7 +411,6 @@
     x = event.clientX; y = event.clientY;
     if (first) { shownX = x; shownY = y; }
     inside = true;
-    overClickable = !!(event.target instanceof Element && event.target.closest(CLICKABLE));
     var overTile = box.classList.contains("is-dock") && (event.target === video || event.target === mosaic);
     reelLabel.classList.toggle("is-shown", overTile);
     reelLabel.style.transform = "translate(" + x + "px, " + y + "px) translate(-50%, -50%)";

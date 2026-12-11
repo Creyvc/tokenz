@@ -6,18 +6,17 @@
   <meta name="color-scheme" content="only light">
   <title>Compare | Tokenz</title>
   <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
-  <script src="js/reload.js?v=20261211-29"></script>
-  <script src="js/page-transition.js?v=20261211-29"></script>
-  <script src="js/desktop-only.js?v=20261211-29"></script>
-  <script src="js/scroll-pace.js?v=20261211-29" defer></script>
-  <script src="js/nav-roll.js?v=20261211-29" defer></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261211-29">
-  <script src="js/consent.js?v=20261211-29" defer></script>
-  <script src="js/modal.js?v=20261211-29" defer></script>
-  <script src="js/video-cursor.js?v=20261211-29" defer></script>
-  <script src="js/api.js?v=20261211-29" defer></script>
-  <script src="js/wake-slider.js?v=20261211-29" defer></script>
-  <script src="js/compare.js?v=20261211-29" defer></script>
+  <script src="js/reload.js?v=20261211-31"></script>
+  <script src="js/page-transition.js?v=20261211-31"></script>
+  <script src="js/scroll-pace.js?v=20261211-31" defer></script>
+  <script src="js/nav-roll.js?v=20261211-31" defer></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261211-31">
+  <script src="js/consent.js?v=20261211-31" defer></script>
+  <script src="js/modal.js?v=20261211-31" defer></script>
+  <script src="js/video-cursor.js?v=20261211-31" defer></script>
+  <script src="js/api.js?v=20261211-31" defer></script>
+  <script src="js/wake-slider.js?v=20261211-31" defer></script>
+  <script src="js/compare.js?v=20261211-31" defer></script>
 </head>
 <body>
   <header class="nav">
@@ -117,6 +116,13 @@
       </section>
 
       <section class="wb-settings" data-for="ai" hidden>
+        <!-- Shown once the visitor (or the whole site) has used up the AI rewrite's limit: when it
+             works again, and a way on (compare.js, renderLimit) -->
+        <div class="wb-ai-limit" role="status" data-ai-limit hidden>
+          <p class="wb-ai-limit-title" data-ai-limit-title></p>
+          <p data-ai-limit-text></p>
+          <button type="button" class="wb-secondary" data-ai-limit-nlp>Use NLP instead</button>
+        </div>
         <div class="wb-ai-status" data-ai-status></div>
       </section>
 
