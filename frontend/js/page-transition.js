@@ -18,8 +18,21 @@
 
   // One square per tile, each with its own moment in the sweep: mostly left to right, a little
   // from the bottom up, and shuffled a little, so the edge is ragged like pixels, not a line
+  // The height to cover: the tallest the window gets, under the browser's bars too (on an iPhone,
+  // Safari's floating bar shows the page through it, and the window's own height stops above it,
+  // so the page showed under the bar while the tiles covered the rest)
+  function fullHeight() {
+    var probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;" +
+      "height:100vh;height:calc(100lvh + env(safe-area-inset-bottom, 0px))";
+    root.append(probe);
+    var h = probe.offsetHeight;
+    probe.remove();
+    return Math.max(window.innerHeight, document.documentElement.clientHeight, h);
+  }
+
   function makeTiles() {
-    var width = window.innerWidth, height = window.innerHeight;
+    var width = window.innerWidth, height = fullHeight();
     var size = Math.max(28, Math.round(Math.min(width, height) / 18));
     var cols = Math.ceil(width / size), rows = Math.ceil(height / size);
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
