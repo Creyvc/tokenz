@@ -7559,3 +7559,29 @@ html.home-scroll .measure-title::before {
     transition: none;
   }
 }
+
+/* From What We Measure into the FAQ on a phone or in a narrow window: about a screen of room
+   between them, and as it's scrolled the white turns black, bit by bit, until the FAQ comes up on
+   the same black with no edge between the two (home-dive-phone.js, "Night falls", sets how far in
+   it is). The black is a layer over the end of the section that only changes its opacity, so it's
+   smooth under a finger, and the last measure sinks into it. With reduced motion, the plain edge */
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference), (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .home-end .measure {
+    padding-bottom: 105vh;
+  }
+
+  /* (a little past the section's end, so no white hairline shows between it and the FAQ; tall
+     enough that its top edge is never in the window while it shows) */
+  .home-night {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    z-index: 2;
+    height: 180vh;
+    background: #000000;
+    opacity: 0;
+    pointer-events: none;
+    will-change: opacity;
+  }
+}

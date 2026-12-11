@@ -133,6 +133,8 @@
     var light = whites.some(function (el) {
       // (by the layout, not as drawn: Three Methods is a little smaller while it fades in)
       var top = layoutTop(el) - window.scrollY;
+      // (What We Measure turns black at its end: "Night falls", below)
+      if (el !== next && window.TokenzNight > 0.5) return false;
       return top <= mid && top + el.offsetHeight > mid;
     }) || (on() && k >= 0.76 && hole.style.opacity !== "0");
     setClass("home-bar-light", light);
@@ -231,6 +233,48 @@
   new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ["class"] });
   update();
   barTone();
+})();
+
+// Night falls: between What We Measure and the FAQ on a phone or in a narrow window, the page turns
+// from white to black as it's scrolled (styles.css, .home-night), and back going up. It starts once
+// the last measure has been read, its end above the middle of the screen, and is done just before
+// the FAQ comes in at the bottom. Not with reduced motion
+(function () {
+  var end = document.querySelector(".home-end"), cover = document.querySelector(".home-cover");
+  var last = end && end.querySelector(".measure-item:last-child");
+  if (!end || !cover || !last) return;
+  var narrow = window.matchMedia("(max-width: 800px), (hover: none) and (pointer: coarse)");
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var night = document.createElement("div");
+  night.className = "home-night";
+  night.setAttribute("aria-hidden", "true");
+  end.append(night);
+  function layoutTop(el) {
+    var top = 0;
+    for (; el; el = el.offsetParent) top += el.offsetTop;
+    return top;
+  }
+  // (the tallest the window has been at this width, so the browser's bars sliding in and out don't
+  // make the colour jump)
+  var w = 0, H = 0, shown = -1;
+  function fall() {
+    if (window.innerWidth !== w) { w = window.innerWidth; H = 0; }
+    H = Math.max(H, window.innerHeight);
+    var k = 0;
+    if (narrow.matches && !still.matches) {
+      var from = layoutTop(last) + last.offsetHeight - 0.45 * H, to = layoutTop(cover) - H;
+      k = Math.min(1, Math.max(0, (window.scrollY - from) / Math.max(1, to - from)));
+      k = k * k * (3 - 2 * k);
+    }
+    if (k === shown) return;
+    shown = window.TokenzNight = k;
+    night.style.opacity = k.toFixed(3);
+  }
+  // (capture: before the glass bar, above, looks at how dark it is)
+  window.addEventListener("scroll", fall, { passive: true, capture: true });
+  window.addEventListener("resize", fall, true);
+  if (narrow.addEventListener) { narrow.addEventListener("change", fall); still.addEventListener("change", fall); }
+  fall();
 })();
 
 // Home's end on a phone or in a narrow window: the page stops with the last question in the middle
