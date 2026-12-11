@@ -1060,6 +1060,17 @@ html.intro-play .intro.is-playing {
   }
 }
 
+/* With the bar along the top instead (phones, tablets like an iPad, narrow windows) the column
+   sits in the middle of the screen when the screen is wider than it */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .content.workbench,
+  .content.results-page,
+  .content.about {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
 .workbench h1,
 .results-page h1 {
   font-size: 56px;
