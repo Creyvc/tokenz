@@ -35,10 +35,13 @@
     return top;
   }
 
-  // The warp, for how far in it is (k, 0 to 1)
+  // The warp, for how far in it is (k, 0 to 1). Lighter than on a computer, so a phone draws every
+  // frame of it in time: the canvas at 1.5 pixels a point (its streaks and glows are soft, and look
+  // the same), and two thirds of the stars, plenty on a small screen
+  var STAR_SHARE = 0.65;
   function paint(k) {
     var W = hole.clientWidth || window.innerWidth, H = hole.clientHeight || window.innerHeight;
-    var d = Math.min(window.devicePixelRatio || 1, 2);
+    var d = Math.min(window.devicePixelRatio || 1, 1.5);
     if (W !== cw || H !== ch || d !== cd) {
       cw = W; ch = H; cd = d;
       hole.width = Math.round(W * d); hole.height = Math.round(H * d);
@@ -46,7 +49,7 @@
     }
     g.clearRect(0, 0, W, H);
     drawn = k > 0;
-    if (drawn) window.TokenzWarp.paint(g, W, H, k);
+    if (drawn) window.TokenzWarp.paint(g, W, H, k, STAR_SHARE);
   }
 
   // The warp follows the scroll, but never faster than SPEED of the whole jump a second (about 1.25s for all of it), so a hard
@@ -94,14 +97,10 @@
       if (frame) { cancelAnimationFrame(frame); frame = 0; }
       if (k || drawn) { k = target = 0; window.TokenzDive = 0; paint(0); }
       setClass("home-dive-out", false);
-      setClass("home-dive-snap", false);
       place();
       return;
     }
     var H = windowH(), y = window.scrollY, playing = root.classList.contains("intro-play");
-    // (the stop at Three Methods, styles.css, is only on from the first screen to just into Three
-    // Methods: lower down the page scrolls with the browser's own glide, like every other page)
-    setClass("home-dive-snap", y < layoutTop(next) + 0.5 * H);
     // The first screen's text slides down out of sight as soon as the page moves, one piece after
     // another, and comes back the same way at the top (html.home-dive-out, styles.css: played over a
     // moment, so it never shivers with the scroll)
@@ -138,37 +137,53 @@
     setClass("home-bar-light", light);
   }
 
-  // On a touch screen the page never comes to rest part-way through the warp: once the finger is
-  // off and the page has stopped between the first screen and Three Methods, it glides on to Three
-  // Methods if it was going down, back to the top if it was going up. (A hard flick down stops at
-  // Three Methods by itself: styles.css, scroll-snap-stop)
+  // On a touch screen the page never comes to rest part-way through the warp, and a flick from the
+  // first screen never flies past Three Methods: as soon as the finger lifts anywhere between the
+  // two, the page glides on by itself (the browser's own smooth scroll, which also takes over from
+  // a flick's momentum) to Three Methods if the hand was going down, back to the top if it was
+  // going up. One glide, from one place, so nothing fights it (a CSS scroll snap here pulled the
+  // page back under a new touch, a glitch). Further down, the page scrolls as the browser does
   var touchScreen = window.matchMedia("(hover: none) and (pointer: coarse)");
   // (which way it went is from where the finger first touched: the browser may nudge the page back a
   // little by itself after the finger lifts, which isn't the way the hand was going)
-  var lastY = window.scrollY, dir = 0, fingers = 0, settleTimer = 0, fromY = null;
-  function settle() {
-    settleTimer = 0;
-    if (fingers || !on() || !touchScreen.matches || root.classList.contains("intro-play")) return;
-    var y = window.scrollY, stop = layoutTop(next);
-    var way = fromY != null && Math.abs(y - fromY) > 2 ? (y > fromY ? 1 : -1) : dir;
-    if (y <= 1 || y >= stop - 1) return;
-    window.scrollTo({ top: way < 0 ? 0 : stop, behavior: "smooth" });
-  }
-  function settleSoon() {
+  var lastY = window.scrollY, dir = 0, fingers = 0, settleTimer = 0, fromY = null, gliding = null;
+  function between(y, stop) { return y > 1 && y < stop - 1; }
+  function glide() {
     clearTimeout(settleTimer);
-    settleTimer = fingers ? 0 : setTimeout(settle, 160);
+    settleTimer = 0;
+    if (fingers || gliding != null || !on() || !touchScreen.matches || root.classList.contains("intro-play")) return;
+    var y = window.scrollY, stop = layoutTop(next);
+    if (!between(y, stop)) return;
+    var way = fromY != null && Math.abs(y - fromY) > 2 ? (y > fromY ? 1 : -1) : dir;
+    gliding = way < 0 ? 0 : stop;
+    window.scrollTo({ top: gliding, behavior: "smooth" });
   }
   window.addEventListener("scroll", function () {
     var y = window.scrollY;
     if (y !== lastY) dir = y > lastY ? 1 : -1;
     lastY = y;
-    settleSoon();
+    if (gliding != null) {
+      // (there, or as good as: the glide is over)
+      if (Math.abs(y - gliding) < 1) gliding = null;
+      return;
+    }
+    // the finger is off and the page is still moving (a flick's momentum): glide from here at once
+    if (!fingers && fromY != null) glide();
   }, { passive: true });
   ["touchstart", "touchend", "touchcancel"].forEach(function (type) {
     window.addEventListener(type, function (e) {
-      if (type === "touchstart" && !fingers) fromY = window.scrollY;
       fingers = e.touches.length;
-      settleSoon();
+      if (type === "touchstart") {
+        // (a new touch takes the page back from a glide)
+        if (fingers === 1) fromY = window.scrollY;
+        gliding = null;
+        clearTimeout(settleTimer);
+        settleTimer = 0;
+        return;
+      }
+      // lifted with no momentum (a slow drag): the glide starts a moment later, unless a flick's
+      // momentum starts it first
+      if (!fingers) { clearTimeout(settleTimer); settleTimer = setTimeout(glide, 90); }
     }, { passive: true });
   });
 

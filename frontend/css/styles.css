@@ -7498,32 +7498,6 @@ html.home-scroll .measure-title::before {
 
 }
 
-/* Home's dive on a phone or in a narrow window (home-dive-phone.js): the page stops at the top of
-   Three Methods however hard it's flicked from the first screen, so its title and first panel are
-   never flown past. Only around there (html.home-dive-snap, home-dive-phone.js: from the first
-   screen to just into Three Methods): further down the page scrolls exactly as the browser does,
-   as on every other page. Touch screens only: a mouse wheel
-   is already paced (scroll-pace.js), and its gliding would fight the stops */
-@media (hover: none) and (pointer: coarse) {
-  html.home-dive-ph.home-dive-snap {
-    scroll-snap-type: y proximity;
-  }
-
-  /* (the whole page is a place it may rest, so a flick anywhere is still watched for the stop
-     below; between the first screen and Three Methods, home-dive-phone.js settles it) */
-  html.home-dive-ph.home-dive-snap body {
-    scroll-snap-align: start;
-  }
-
-  /* (Three Methods' title and sentence, a block shorter than the window, so the stop is exact; it
-     lines up the section's own top with the top of the window) */
-  html.home-dive-ph.home-dive-snap .home-next-intro {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-    scroll-margin-top: calc(var(--bar-h, 66px) + 32px);
-  }
-}
-
 /* What We Measure on a phone or in a narrow window: the measure in the middle of the screen is at
    full size, as wide as the screen, and the others are half that, faded back; as one reaches the
    middle it grows into place and the one leaving shrinks away, each over a moment rather than step

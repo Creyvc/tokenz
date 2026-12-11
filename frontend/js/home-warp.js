@@ -3,7 +3,8 @@
 // stretch into lines as it speeds up, violet squares (the site's pixels) fly past like the walls of
 // a tunnel, a white light grows in the middle, and at the end it flashes the whole window white,
 // out of which Three Methods comes. Used by video-cursor.js (a computer) and home-dive-phone.js (a
-// phone or a narrow window): window.TokenzWarp.paint(context, width, height, k)
+// phone or a narrow window): window.TokenzWarp.paint(context, width, height, k, share), share (0 to 1,
+// all of them if left out) being how many of the stars to draw
 (function () {
   // The warp's stars: each a fixed direction out from the middle, a starting point along it, a
   // brightness and a colour (white, lilac or violet), the same every time (a fixed seed)
@@ -16,7 +17,7 @@
   var smooth = function (v) { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
   var frac = function (v) { return v - Math.floor(v); };
 
-  function paint(g, W, H, k) {
+  function paint(g, W, H, k, share) {
     var cx = W / 2, cy = H / 2, reach = Math.hypot(W, H) / 2;
     // the dark deepens as it speeds up, most at the window's edges (a tunnel's depth)
     var veil = smooth(k / 0.5);
@@ -33,7 +34,8 @@
     g.lineCap = "round";
     // the stars: each runs out from the middle along its own line, faster further out, and
     // stretches into a streak as the speed builds (a faint violet trail and a bright core)
-    for (var i = 0; i < STARS.length; i++) {
+    var count = Math.round(STARS.length * (share > 0 && share < 1 ? share : 1));
+    for (var i = 0; i < count; i++) {
       var st = STARS[i];
       var q = frac(st.p + travel);
       var r2 = 12 + reach * 1.1 * Math.pow(q, 2.2);
