@@ -179,6 +179,22 @@
       if (background) box.classList.add("is-lit");
       methodBackgrounds[name] = background;
     });
+    // On a phone or in a narrow window the panels hold still while the page scrolls and carry on
+    // a moment after it stops: three moving WebGL panels at once made Three Methods scroll slowly
+    // on an iPhone, while still ones just move with the page
+    var narrowMq = window.matchMedia("(max-width: 800px), (hover: none) and (pointer: coarse)");
+    var restTimer = 0;
+    function restAll(on) {
+      Object.keys(methodBackgrounds).forEach(function (name) {
+        if (methodBackgrounds[name]) methodBackgrounds[name].rest(on);
+      });
+    }
+    window.addEventListener("scroll", function () {
+      if (!narrowMq.matches) return;
+      restAll(true);
+      clearTimeout(restTimer);
+      restTimer = setTimeout(function () { restAll(false); }, 200);
+    }, { passive: true });
   }
 
   function make(tag, className, text) {
